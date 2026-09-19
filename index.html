@@ -1,1616 +1,1530 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Skybird WiFi Billing - Dashboard</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Skybird WiFi Billing</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg-1:#0b1220; --bg-2:#111c33; --bg-3:#0f172a;
+  --panel:rgba(17,28,51,.72); --panel-solid:#132039; --panel-2:rgba(255,255,255,.05);
+  --text:#e8eefb; --muted:#93a4c0; --border:rgba(148,163,184,.18);
+  --accent:#3b82f6; --accent-2:#7c5cff;
+  --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; --info:#06b6d4; --violet:#a855f7;
+  --row-hover:rgba(255,255,255,.04);
+  --shadow:0 18px 40px rgba(2,6,23,.45);
+  --radius:16px;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+[data-theme="light"]{
+  --bg-1:#eef3fb; --bg-2:#e6ecf8; --bg-3:#f6f9ff;
+  --panel:rgba(255,255,255,.9); --panel-solid:#ffffff; --panel-2:rgba(15,23,42,.04);
+  --text:#0f172a; --muted:#5b6b86; --border:rgba(15,23,42,.12);
+  --row-hover:rgba(15,23,42,.035);
+  --shadow:0 14px 30px rgba(15,23,42,.12);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  font-family:'Inter','Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
+  background:
+    radial-gradient(1000px 600px at 10% -10%, rgba(96,165,250,.22), transparent 60%),
+    radial-gradient(800px 500px at 100% 0%, rgba(168,85,247,.16), transparent 55%),
+    linear-gradient(140deg,var(--bg-1),var(--bg-2) 55%,var(--bg-3));
+  background-attachment:fixed;
+  color:var(--text); min-height:100vh; padding:16px; font-size:14px;
+}
+button,input,select,textarea{font-family:inherit;font-size:14px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
-        body {
-            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background:
-                radial-gradient(circle at top left, rgba(96, 165, 250, 0.35), transparent 30%),
-                radial-gradient(circle at top right, rgba(192, 132, 252, 0.22), transparent 28%),
-                linear-gradient(135deg, #0f172a 0%, #172554 45%, #1e293b 100%);
-            color: #e5eefb;
-            min-height: 100vh;
-            padding: 20px;
-        }
+.shell{max-width:1480px;margin:0 auto;display:flex;gap:16px}
+.side{
+  width:248px;flex:none;background:var(--panel);border:1px solid var(--border);
+  border-radius:20px;box-shadow:var(--shadow);padding:16px;position:sticky;
+  top:calc(16px + env(safe-area-inset-top,0px));height:fit-content;backdrop-filter:blur(14px)
+}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.brand img{height:40px;max-width:150px;object-fit:contain}
+.brand .fallback{font-weight:800;letter-spacing:-.02em;font-size:18px}
+.side .who{font-size:12px;color:var(--muted);margin:2px 0 14px;word-break:break-all}
+.nav{display:flex;flex-direction:column;gap:6px}
+.nav button{
+  display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 12px;
+  border-radius:12px;border:1px solid transparent;background:var(--panel-2);color:var(--text);
+  cursor:pointer;font-weight:600;transition:background .18s,border-color .18s
+}
+.nav button:hover{background:rgba(59,130,246,.14)}
+.nav button.on{border-color:rgba(59,130,246,.45);background:linear-gradient(135deg,rgba(59,130,246,.28),rgba(124,92,255,.2))}
+.nav .count{margin-left:auto;font-size:11px;font-weight:800;background:rgba(255,255,255,.12);padding:2px 8px;border-radius:999px}
+.side-actions{display:flex;flex-direction:column;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
 
-        .container { max-width: 1380px; margin: 0 auto; }
-        .app-layout { display: flex; gap: 20px; }
+.main{flex:1;min-width:0}
+.topbar{
+  display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--panel);
+  border:1px solid var(--border);border-radius:18px;padding:12px 14px;box-shadow:var(--shadow);
+  margin-bottom:14px;backdrop-filter:blur(14px)
+}
+.topbar h1{font-size:20px;letter-spacing:-.02em;margin-right:auto}
+.menu-btn{display:none}
+.search{position:relative;flex:1;min-width:200px;max-width:420px}
+.search input{width:100%;padding:10px 12px 10px 34px;border-radius:12px;border:1px solid var(--border);background:var(--panel-2);color:var(--text)}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);opacity:.6}
+.search kbd{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--muted);border:1px solid var(--border);border-radius:6px;padding:1px 5px}
 
-        .sidebar {
-            width: 280px;
-            background: rgba(15, 23, 42, 0.68);
-            backdrop-filter: blur(18px);
-            border: 1px solid rgba(148, 163, 184, 0.18);
-            border-radius: 24px;
-            box-shadow: 0 24px 50px rgba(2, 6, 23, 0.35);
-            padding: 20px;
-            height: fit-content;
-            position: sticky;
-            top: 20px;
-        }
+.btn{padding:10px 15px;border:1px solid transparent;border-radius:11px;cursor:pointer;font-weight:700;color:#fff;background:#334155;transition:filter .18s,transform .12s}
+.btn:hover{filter:brightness(1.08)}
+.btn:active{transform:translateY(1px)}
+.btn.sm{padding:6px 10px;font-size:12px;border-radius:9px}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+.btn.ok{background:linear-gradient(135deg,#16a34a,#22c55e)}
+.btn.warn{background:linear-gradient(135deg,#f59e0b,#f97316)}
+.btn.bad{background:linear-gradient(135deg,#ef4444,#dc2626)}
+.btn.info{background:linear-gradient(135deg,#0891b2,#2563eb)}
+.btn.ghost{background:var(--panel-2);color:var(--text);border-color:var(--border)}
 
-        .brand { margin-bottom: 14px; display: flex; align-items: center; justify-content: center; }
-        .brand img { max-width: 100%; height: 44px; object-fit: contain; display: block; }
-        .login-logo { width: 100%; display: flex; justify-content: center; margin-bottom: 18px; }
-        .login-logo img { height: 54px; object-fit: contain; }
+.card{background:var(--panel);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:16px;backdrop-filter:blur(14px)}
+.card + .card{margin-top:14px}
+.card h2{font-size:15px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.card h2 .sub{font-weight:500;font-size:12px;color:var(--muted)}
 
-        .nav-group { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px}
+.kpi{background:var(--panel-2);border:1px solid var(--border);border-radius:14px;padding:13px 14px;position:relative;overflow:hidden}
+.kpi::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
+.kpi.ok::after{background:var(--ok)} .kpi.warn::after{background:var(--warn)}
+.kpi.bad::after{background:var(--bad)} .kpi.info::after{background:var(--info)} .kpi.violet::after{background:var(--violet)}
+.kpi .k-label{font-size:12px;color:var(--muted);font-weight:600}
+.kpi .k-value{font-size:22px;font-weight:800;margin-top:6px;letter-spacing:-.02em;line-height:1.15}
+.kpi .k-note{font-size:11px;color:var(--muted);margin-top:5px}
+.pos{color:var(--ok)} .neg{color:var(--bad)}
 
-        .nav-item {
-            width: 100%; text-align: left; padding: 13px 14px;
-            border-radius: 14px; border: 1px solid rgba(148, 163, 184, 0.14);
-            background: rgba(255,255,255,0.08); cursor: pointer; font-weight: 700;
-            color: #dbeafe; transition: all 0.25s ease;
-        }
-        .nav-item:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(15,23,42,0.22); border-color: rgba(96,165,250,0.35); }
-        .nav-item.active { border-color: rgba(96,165,250,0.5); background: linear-gradient(135deg, rgba(59,130,246,0.28), rgba(139,92,246,0.22)); color: #ffffff; }
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar select,.toolbar input{padding:9px 11px;border-radius:11px;border:1px solid var(--border);background:var(--panel-2);color:var(--text)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);cursor:pointer;font-weight:600;font-size:13px}
+.chip.on{background:linear-gradient(135deg,rgba(59,130,246,.3),rgba(124,92,255,.22));border-color:rgba(59,130,246,.5)}
+.spacer{margin-left:auto}
 
-        .main { flex: 1; min-width: 0; }
+.tbl-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;min-width:820px}
+th{background:var(--panel-2);padding:11px 12px;text-align:left;font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;border-bottom:1px solid var(--border)}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{color:var(--text)}
+td{padding:11px 12px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle}
+tbody tr:hover{background:var(--row-hover)}
+tbody tr:last-child td{border-bottom:none}
+tr.is-expiring td:first-child{box-shadow:inset 3px 0 0 var(--warn)}
+tr.is-expired{opacity:.72}
+tr.is-expired td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
+.name-cell{font-weight:600}
+.dim{color:var(--muted)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:1px;font-weight:700}
+.tag{display:inline-block;padding:4px 9px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.t-paid{background:rgba(34,197,94,.16);color:#38d07a}
+.t-unpaid{background:rgba(239,68,68,.16);color:#ff7b7b}
+.t-active{background:rgba(59,130,246,.16);color:#79b0ff}
+.t-expiring{background:rgba(245,158,11,.18);color:#ffc154}
+.t-expired{background:rgba(239,68,68,.16);color:#ff8f8f}
+.t-available{background:rgba(34,197,94,.16);color:#38d07a}
+.t-assigned{background:rgba(148,163,184,.2);color:var(--muted)}
+[data-theme="light"] .t-paid,[data-theme="light"] .t-available{color:#15803d}
+[data-theme="light"] .t-unpaid,[data-theme="light"] .t-expired{color:#b91c1c}
+[data-theme="light"] .t-active{color:#1d4ed8}
+[data-theme="light"] .t-expiring{color:#b45309}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap}
+.icon-btn{border:1px solid var(--border);background:var(--panel-2);color:var(--text);border-radius:9px;padding:5px 9px;cursor:pointer;font-size:12px;font-weight:600}
+.icon-btn:hover{background:rgba(59,130,246,.16)}
+.icon-btn.danger:hover{background:rgba(239,68,68,.18)}
+.empty{text-align:center;padding:34px 16px;color:var(--muted)}
+.empty strong{display:block;color:var(--text);margin-bottom:4px}
+.foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:12.5px}
 
-        .search-row {
-            display: flex; gap: 10px; align-items: center;
-            background: rgba(15, 23, 42, 0.6); padding: 14px 16px;
-            border-radius: 20px; border: 1px solid rgba(148, 163, 184, 0.14);
-            box-shadow: 0 20px 40px rgba(2,6,23,0.22); margin-bottom: 16px; backdrop-filter: blur(16px);
-        }
-        .search-row input { flex: 1; padding: 12px 14px; border: 1px solid rgba(148, 163, 184, 0.18); background: rgba(255,255,255,0.08); color: #f8fafc; border-radius: 12px; font-size: 14px; outline: none; }
-        .search-row input::placeholder { color: #94a3b8; }
-        .search-row input:focus { border-color: rgba(96,165,250,0.7); box-shadow: 0 0 0 4px rgba(59,130,246,0.14); }
+.bulkbar{display:none;gap:10px;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,rgba(59,130,246,.18),rgba(124,92,255,.14));border:1px solid rgba(59,130,246,.35);padding:10px 12px;border-radius:12px;margin-bottom:12px}
+.bulkbar.on{display:flex}
 
-        .header {
-            background: rgba(15, 23, 42, 0.72); padding: 24px 28px; border-radius: 26px;
-            display: flex; justify-content: space-between; align-items: center;
-            margin-bottom: 22px; box-shadow: 0 24px 50px rgba(2,6,23,0.32);
-            border: 1px solid rgba(148, 163, 184, 0.16); backdrop-filter: blur(18px);
-        }
-        .header h1 { color: #f8fafc; font-size: 30px; letter-spacing: -0.03em; }
-        .header-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+.bars{display:flex;align-items:flex-end;gap:14px;height:170px;padding:8px 4px 0}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.bar-pair{display:flex;align-items:flex-end;gap:4px;height:130px;width:100%;justify-content:center}
+.bar{width:16px;border-radius:5px 5px 0 0;min-height:3px;background:linear-gradient(180deg,var(--accent),#1d4ed8)}
+.bar.exp{background:linear-gradient(180deg,#f87171,#dc2626)}
+.bar-lbl{font-size:11px;color:var(--muted);white-space:nowrap}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.split{display:grid;grid-template-columns:1.35fr 1fr;gap:14px}
+.breakdown{display:flex;flex-direction:column;gap:10px}
+.bd-row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:13px}
+.bd-track{grid-column:1/-1;height:7px;border-radius:99px;background:var(--panel-2);overflow:hidden}
+.bd-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--violet))}
 
-        .btn {
-            padding: 11px 20px; border: none; border-radius: 12px;
-            cursor: pointer; font-size: 14px; font-weight: 700; transition: all 0.25s ease;
-            box-shadow: 0 12px 24px rgba(15, 23, 42, 0.16);
-        }
-        .btn:hover { transform: translateY(-2px); }
-        .btn-primary { background: linear-gradient(135deg, #3b82f6, #6366f1); color: white; }
-        .btn-primary:hover { box-shadow: 0 14px 28px rgba(59,130,246,0.35); }
-        .btn-secondary { background: linear-gradient(135deg, #f59e0b, #f97316); color: white; }
-        .btn-secondary:hover { box-shadow: 0 14px 28px rgba(249,115,22,0.32); }
-        .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; }
-        .btn-danger:hover { box-shadow: 0 14px 28px rgba(220,38,38,0.3); }
-        .btn-success { background: linear-gradient(135deg, #22c55e, #16a34a); color: white; }
-        .btn-success:hover { box-shadow: 0 14px 28px rgba(34,197,94,0.3); }
-        .btn-info { background: linear-gradient(135deg, #06b6d4, #2563eb); color: white; }
-        .btn-info:hover { box-shadow: 0 14px 28px rgba(37,99,235,0.3); }
+.modal{display:none;position:fixed;inset:0;background:rgba(2,6,23,.6);z-index:100;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px)}
+.modal.on{display:flex}
+.sheet{background:var(--panel-solid);border:1px solid var(--border);border-radius:18px;width:100%;max-width:640px;max-height:88vh;overflow-y:auto;box-shadow:0 30px 70px rgba(2,6,23,.55)}
+.sheet.wide{max-width:780px}
+.sheet header{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--panel-solid);z-index:2}
+.sheet header h3{font-size:16px;font-weight:700;margin-right:auto}
+.sheet .body{padding:18px}
+.sheet footer{display:flex;gap:10px;padding:14px 18px;border-top:1px solid var(--border);position:sticky;bottom:0;background:var(--panel-solid)}
+.sheet footer .btn{flex:1}
+.x{border:none;background:var(--panel-2);color:var(--text);width:30px;height:30px;border-radius:9px;cursor:pointer;font-size:16px;line-height:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12.5px;font-weight:600;margin-bottom:6px;color:var(--muted)}
+.field input,.field select,.field textarea{width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--border);background:var(--panel-2);color:var(--text)}
+.field small{display:block;margin-top:5px;color:var(--muted);font-size:11.5px}
+.hintline{background:var(--panel-2);border:1px solid var(--border);border-radius:11px;padding:10px 12px;font-size:12.5px;color:var(--muted);margin-bottom:14px}
+.drop{border:1.5px dashed var(--border);border-radius:14px;padding:22px;text-align:center;cursor:pointer}
+.drop:hover{border-color:var(--accent);background:var(--panel-2)}
+.drop input{display:none}
 
-        .stats-grid {
-            display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-            gap: 14px; margin-bottom: 18px;
-        }
-        .stats-grid-enhanced { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.login{min-height:82vh;display:flex;align-items:center;justify-content:center}
+.login .box{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:28px;box-shadow:var(--shadow);backdrop-filter:blur(14px)}
+.login h2{font-size:19px;margin-bottom:4px}
+.login p.lead{color:var(--muted);font-size:13px;margin-bottom:20px}
+.login .brand{justify-content:center;margin-bottom:14px}
 
-        .stat-card {
-            background: rgba(255,255,255,0.96); padding: 16px 16px; border-radius: 20px;
-            box-shadow: 0 18px 30px rgba(15,23,42,0.14); border: 1px solid rgba(226,232,240,0.8); min-height: 94px;
-            position: relative; overflow: hidden;
-        }
-        .stat-card::before {
-            content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: rgba(102,126,234,0.45);
-        }
-        .stat-card.primary::before { background: linear-gradient(90deg, #2563eb, #8b5cf6); }
-        .stat-card.success::before { background: linear-gradient(90deg, #16a34a, #22c55e); }
-        .stat-card.warning::before { background: linear-gradient(90deg, #f59e0b, #f97316); }
-        .stat-card.danger::before { background: linear-gradient(90deg, #ef4444, #dc2626); }
-        .stat-card.info::before { background: linear-gradient(90deg, #06b6d4, #2563eb); }
-        .stat-card.purple::before { background: linear-gradient(90deg, #7c3aed, #a855f7); }
-        .stat-card.amber::before { background: linear-gradient(90deg, #f59e0b, #eab308); }
-        .stat-card.wide { grid-column: span 2; }
-        .stat-card.success { border-left-color: #2e7d32; }
-        .stat-card.warning { border-left-color: #FF9800; }
-        .stat-card.danger { border-left-color: #d32f2f; }
-        .stat-card.info { border-left-color: #17a2b8; }
-        .stat-card.purple { border-left-color: #7b1fa2; }
-        .stat-card.amber { border-left-color: #ff8f00; }
+#toasts{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:200;display:flex;flex-direction:column;gap:8px;max-width:340px}
+.toast{background:var(--panel-solid);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:12px;padding:11px 13px;box-shadow:var(--shadow);font-size:13px}
+.toast.ok{border-left-color:var(--ok)} .toast.bad{border-left-color:var(--bad)} .toast.warn{border-left-color:var(--warn)}
 
-        .stat-card.purple .stat-value { color: #7b1fa2; }
-        .stat-card.success .stat-value { color: #2e7d32; }
-        .stat-card.danger .stat-value { color: #d32f2f; }
-        .stat-card.warning .stat-value { color: #e65100; }
-        .stat-card.info .stat-value { color: #17a2b8; }
-        .stat-card.amber .stat-value { color: #ff8f00; }
-
-        .stat-label { color: #64748b; font-size: 11px; text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.08em; font-weight: 800; }
-        .stat-value { font-size: 24px; font-weight: 900; color: #0f172a; line-height: 1.15; }
-        .stat-subtext { font-size: 11px; color: #94a3b8; margin-top: 8px; }
-
-        .net-positive { color: #2e7d32 !important; }
-        .net-negative { color: #d32f2f !important; }
-
-        /* Monthly filter row */
-        .month-filter-row {
-            display: flex; gap: 10px; align-items: center;
-            background: rgba(15, 23, 42, 0.6); padding: 14px 16px;
-            border-radius: 20px; box-shadow: 0 20px 40px rgba(2,6,23,0.22);
-            margin-bottom: 16px; flex-wrap: wrap; border: 1px solid rgba(148, 163, 184, 0.14); backdrop-filter: blur(16px);
-        }
-        .month-filter-row label { font-weight: 700; font-size: 13px; color: #cbd5e1; white-space: nowrap; }
-        .month-filter-row select { padding: 10px 12px; border: 1px solid rgba(148,163,184,0.18); border-radius: 10px; font-size: 13px; outline: none; background: rgba(255,255,255,0.08); color: #f8fafc; }
-        .month-filter-row select:focus { border-color: #60a5fa; box-shadow: 0 0 0 4px rgba(59,130,246,0.12); }
-        .filter-active-badge { display: none; background: linear-gradient(135deg, #2563eb, #7c3aed); color: white; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-        .filter-active-badge.show { display: inline-block; }
-
-        /* Monthly report card */
-        .monthly-report-card {
-            display: none; background: rgba(255,255,255,0.97); border-radius: 22px;
-            box-shadow: 0 18px 34px rgba(15,23,42,0.16); padding: 22px 24px;
-            margin-bottom: 16px; border: 1px solid rgba(226,232,240,0.8);
-        }
-        .monthly-report-card.show { display: block; }
-        .monthly-report-card h3 { font-size: 16px; font-weight: 700; color: #333; margin-bottom: 14px; }
-        .report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-        .report-item { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; }
-        .report-item .ri-label { font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.04em; }
-        .report-item .ri-value { font-size: 18px; font-weight: 800; margin-top: 4px; }
-
-        .tabs {
-            display: flex; gap: 10px; margin-bottom: 0; border-bottom: 1px solid rgba(226,232,240,0.8);
-            background: rgba(255,255,255,0.97); padding: 0 22px; border-radius: 24px 24px 0 0; overflow-x: auto;
-            box-shadow: 0 18px 34px rgba(15,23,42,0.16);
-        }
-        .tab {
-            padding: 16px 18px; border: none; background: none; cursor: pointer;
-            font-size: 14px; font-weight: 700; color: #64748b;
-            border-bottom: 3px solid transparent; transition: all 0.25s ease; white-space: nowrap;
-        }
-        .tab.active { color: #2563eb; border-bottom-color: #2563eb; }
-
-        .tab-content { display: none; background: rgba(255,255,255,0.97); padding: 30px; border-radius: 0 0 24px 24px; box-shadow: 0 18px 34px rgba(15,23,42,0.16); }
-        .tab-content.active { display: block; }
-
-        .customer-table { width: 100%; border-collapse: collapse; }
-        .customer-table th { background: #eff6ff; padding: 15px; text-align: left; font-weight: 700; color: #1e293b; border-bottom: 1px solid #dbeafe; font-size: 13px; }
-        .customer-table td { padding: 15px; border-bottom: 1px solid #e2e8f0; font-size: 13px; color: #334155; }
-        .customer-table tr:hover { background: #f8fafc; }
-        .customer-row { cursor: pointer; }
-        .customer-row.near-expired { background: #fff3e0 !important; border-left: 4px solid #FF9800; }
-        .customer-row.expired { background: #ffebee !important; border-left: 4px solid #d32f2f; opacity: 0.7; }
-
-        .status-badge { display: inline-block; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
-        .status-paid { background: #e8f5e9; color: #2e7d32; }
-        .status-unpaid { background: #ffebee; color: #d32f2f; }
-        .status-expiring { background: #fff3e0; color: #e65100; }
-        .status-expired { background: #ffebee; color: #b71c1c; }
-        .status-available { background: #d4edda; color: #155724; }
-        .status-assigned { background: #fff3cd; color: #856404; }
-
-        .category-badge { display: inline-block; padding: 4px 10px; border-radius: 14px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
-        .cat-internet { background: #e3f2fd; color: #1565c0; }
-        .cat-electricity { background: #fff9c4; color: #f9a825; }
-        .cat-rent { background: #f3e5f5; color: #7b1fa2; }
-        .cat-maintenance { background: #e8f5e9; color: #2e7d32; }
-        .cat-equipment { background: #e0f2f1; color: #00695c; }
-        .cat-salary { background: #fce4ec; color: #c62828; }
-        .cat-other { background: #f5f5f5; color: #616161; }
-
-        .action-buttons { display: flex; gap: 8px; }
-        .btn-small { padding: 6px 12px; font-size: 12px; border: none; border-radius: 6px; cursor: pointer; transition: all 0.3s ease; }
-        .btn-edit { background: #667eea; color: white; }
-        .btn-edit:hover { background: #5568d3; }
-        .btn-delete { background: #d32f2f; color: white; }
-        .btn-delete:hover { background: #b71c1c; }
-        .btn-assign { background: #28a745; color: white; }
-        .btn-assign:hover { background: #218838; }
-
-        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
-        .modal.active { display: flex !important; }
-        .modal-content { background: white; padding: 30px; border-radius: 12px; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
-        .modal-header { font-size: 20px; font-weight: bold; margin-bottom: 20px; color: #333; }
-
-        .form-group { margin-bottom: 15px; }
-        .form-group label { display: block; margin-bottom: 8px; color: #333; font-weight: 600; font-size: 14px; }
-        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 11px 12px; border: 1px solid #dbe3f0; border-radius: 10px; font-size: 14px; font-family: inherit; background: #f8fafc; }
-        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #60a5fa; box-shadow: 0 0 0 4px rgba(59,130,246,0.12); }
-
-        .form-buttons { display: flex; gap: 10px; margin-top: 20px; }
-        .form-buttons button { flex: 1; padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; transition: all 0.3s ease; }
-        .form-buttons .btn-save { background: #667eea; color: white; }
-        .form-buttons .btn-save:hover { background: #5568d3; }
-        .form-buttons .btn-cancel { background: #eee; color: #333; }
-        .form-buttons .btn-cancel:hover { background: #ddd; }
-
-        .empty-state { text-align: center; padding: 40px; color: #999; }
-
-        .alert { padding: 15px; border-radius: 8px; margin-bottom: 20px; display: none; }
-        .alert.show { display: block; }
-        .alert-success { background: #e8f5e9; color: #2e7d32; border-left: 4px solid #2e7d32; }
-        .alert-error { background: #ffebee; color: #d32f2f; border-left: 4px solid #d32f2f; }
-        .alert-warning { background: #fff3e0; color: #e65100; border-left: 4px solid #FF9800; }
-        .alert-info { background: #e3f2fd; color: #0d47a1; border-left: 4px solid #2196f3; }
-
-        .login-container { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
-        .login-box { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); width: 100%; max-width: 400px; }
-        .login-box h2 { text-align: center; margin-bottom: 30px; color: #333; }
-        .login-box .form-group input { margin-bottom: 15px; }
-        .login-box .btn { width: 100%; padding: 12px; margin-top: 20px; }
-
-        .voucher-code { font-family: monospace; background: #e3f2fd; padding: 4px 8px; border-radius: 4px; font-size: 14px; letter-spacing: 2px; font-weight: bold; }
-
-        .file-upload { border: 2px dashed #ddd; padding: 20px; text-align: center; border-radius: 8px; cursor: pointer; transition: all 0.3s; }
-        .file-upload:hover { border-color: #667eea; background: #f5f7fa; }
-        .file-upload input { display: none; }
-
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-
-        .voucher-list { max-height: 300px; overflow-y: auto; border: 1px solid #eee; border-radius: 8px; padding: 10px; }
-        .voucher-item { display: flex; justify-content: space-between; align-items: center; padding: 8px; border-bottom: 1px solid #eee; }
-        .voucher-item:last-child { border-bottom: none; }
-
-        .filter-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
-        .filter-row select, .filter-row input { padding: 8px 12px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 13px; outline: none; }
-        .filter-row select:focus, .filter-row input:focus { border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.1); }
-
-        .expense-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
-        .expense-summary-card { background: linear-gradient(180deg, #ffffff, #f8fbff); border: 1px solid #e5e7eb; border-radius: 16px; padding: 16px; text-align: center; box-shadow: 0 12px 24px rgba(15,23,42,0.08); }
-        .expense-summary-card .es-label { font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.04em; }
-        .expense-summary-card .es-value { font-size: 18px; font-weight: 800; margin-top: 4px; }
-        .expense-summary-card .es-value.income { color: #2e7d32; }
-        .expense-summary-card .es-value.expense { color: #d32f2f; }
-        .expense-summary-card .es-value.net { color: #1565c0; }
-        .expense-summary-card .es-value.warning { color: #f59e0b; }
-
-        @media (max-width: 980px) {
-            .app-layout { flex-direction: column; }
-            .sidebar { width: 100%; position: relative; top: 0; }
-            .nav-group { flex-direction: row; flex-wrap: wrap; }
-            .nav-item { flex: 1; min-width: 140px; text-align: center; }
-        }
-        @media (max-width: 768px) {
-            .header { flex-direction: column; gap: 12px; padding: 16px; }
-            .header-buttons { width: 100%; flex-wrap: wrap; justify-content: center; }
-            .header-buttons .btn { flex: 1; min-width: 150px; }
-            .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-            .tab-content { overflow-x: auto; }
-            .customer-table { font-size: 12px; min-width: 720px; }
-            .customer-table th, .customer-table td { padding: 10px; }
-            .action-buttons { flex-direction: column; }
-            .tabs { display: none; }
-            .grid-2 { grid-template-columns: 1fr; }
-            .filter-row, .month-filter-row { flex-direction: column; align-items: stretch; }
-        }
-        @media (max-width: 420px) {
-            body { padding: 12px; }
-            .sidebar { padding: 14px; }
-            .nav-item { min-width: 120px; padding: 10px; }
-            .stats-grid { grid-template-columns: 1fr; }
-            .search-row { flex-direction: column; align-items: stretch; }
-            .search-row button { width: 100%; }
-        }
-    </style>
-<base target="_blank">
+.scrim{display:none}
+@media (max-width:1040px){
+  .split{grid-template-columns:1fr}
+}
+@media (max-width:900px){
+  .shell{display:block}
+  .side{position:fixed;left:0;top:0;bottom:0;width:250px;border-radius:0 18px 18px 0;z-index:90;transform:translateX(-102%);transition:transform .22s ease;overflow-y:auto;padding-top:calc(16px + env(safe-area-inset-top,0px))}
+  .side.open{transform:none}
+  .scrim.on{display:block;position:fixed;inset:0;background:rgba(2,6,23,.55);z-index:80}
+  .menu-btn{display:inline-flex}
+  .topbar h1{font-size:18px}
+}
+@media (max-width:620px){
+  body{padding:10px}
+  .search{max-width:none;order:3;flex-basis:100%}
+  .search kbd{display:none}
+  .kpis{grid-template-columns:1fr 1fr}
+  .grid2{grid-template-columns:1fr}
+  .sheet footer{flex-direction:column}
+}
+@media print{
+  .side,.topbar,.toolbar,.bulkbar,.row-actions,#toasts,.scrim{display:none!important}
+  body{background:#fff;color:#000;padding:0}
+  .card{box-shadow:none;border:1px solid #ddd;background:#fff}
+}
+</style>
 </head>
 <body>
-    <div class="container">
-        <!-- Login Screen -->
-        <div id="loginScreen" class="login-container">
-            <div class="login-box">
-                <div class="login-logo"><img src="assets/skybird-logo.png" alt="Skybird"></div>
-                <div class="form-group"><label>Email</label><input type="email" id="loginUsername" placeholder="Enter email"></div>
-                <div class="form-group"><label>Password</label><input type="password" id="loginPassword" placeholder="Enter password"></div>
-                <button class="btn btn-primary" onclick="handleLogin()" style="width: 100%; padding: 12px;">Login</button>
-            </div>
-        </div>
 
-        <!-- Dashboard Screen -->
-        <div id="dashboardScreen" style="display: none;">
-            <div class="app-layout">
-                <aside class="sidebar">
-                    <div class="brand"><img src="assets/skybird-logo.png" alt="Skybird"></div>
-                    <div class="nav-group">
-                        <button class="nav-item active" id="nav-active" onclick="switchTab('active')">&#128101; Active</button>
-                        <button class="nav-item" id="nav-expiring" onclick="switchTab('expiring')">&#9888;&#65039; Expiring</button>
-                        <button class="nav-item" id="nav-expired" onclick="switchTab('expired')">&#128230; Expired</button>
-                        <button class="nav-item" id="nav-vouchers" onclick="switchTab('vouchers')">&#127915; Vouchers</button>
-                        <button class="nav-item" id="nav-expenses" onclick="switchTab('expenses')">&#128178; Expenses</button>
-                    </div>
-                    <div style="margin-top: 14px; display:flex; flex-direction:column; gap:10px;">
-                        <button class="btn btn-secondary" onclick="openAddCustomerModal()" style="width:100%;">&#10133; Add Customer</button>
-                        <button class="btn btn-success" onclick="openVoucherModal()" style="width:100%;">&#127915; Manage Vouchers</button>
-                        <button class="btn btn-info" onclick="openAssignVoucherModal()" style="width:100%;">&#10133; Assign Voucher</button>
-                        <button class="btn" onclick="openAddExpenseModal()" style="width:100%; background:#d32f2f; color:white;">&#128178; Add Expense</button>
-                        <button class="btn btn-primary" onclick="openAdminPanel()" style="width:100%;">&#9881;&#65039; Admin</button>
-                        <button class="btn btn-danger" onclick="handleLogout()" style="width:100%;">Logout</button>
-                    </div>
-                </aside>
+<!-- ================= LOGIN ================= -->
+<div id="loginView" class="login">
+  <div class="box">
+    <div class="brand"><img src="assets/skybird-logo.png" alt="Skybird" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'fallback',textContent:'Skybird WiFi'}))"></div>
+    <h2>Sign in</h2>
+    <p class="lead">Billing and vouchers for Skybird WiFi.</p>
+    <div class="field"><label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="username" placeholder="you@example.com"></div>
+    <div class="field"><label for="loginPass">Password</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+    <button class="btn primary" style="width:100%" id="loginBtn">Sign in</button>
+    <div id="loginMsg" style="margin-top:12px;font-size:13px;color:var(--bad)"></div>
+  </div>
+</div>
 
-                <main class="main">
-                    <div class="header">
-                        <h1>Dashboard</h1>
-                        <div class="header-buttons">
-                            <button class="btn btn-secondary" onclick="openAddCustomerModal()">&#10133; Add Customer</button>
-                            <button class="btn btn-success" onclick="openVoucherModal()">&#127915; Vouchers</button>
-                            <button class="btn btn-info" onclick="openAssignVoucherModal()">&#10133; Assign Voucher</button>
-                            <button class="btn" onclick="openAddExpenseModal()" style="background:#d32f2f; color:white;">&#128178; Add Expense</button>
-                        </div>
-                    </div>
+<!-- ================= APP ================= -->
+<div id="appView" class="shell" style="display:none">
+  <div class="scrim" id="scrim"></div>
 
-                    <!-- Monthly Filter Row -->
-                    <div class="month-filter-row">
-                        <label>&#128197; Monthly Report:</label>
-                        <select id="filterMonth" onchange="applyMonthFilter()">
-                            <option value="all">All Months</option>
-                            <option value="0">January</option><option value="1">February</option>
-                            <option value="2">March</option><option value="3">April</option>
-                            <option value="4">May</option><option value="5">June</option>
-                            <option value="6">July</option><option value="7">August</option>
-                            <option value="8">September</option><option value="9">October</option>
-                            <option value="10">November</option><option value="11">December</option>
-                        </select>
-                        <select id="filterYear" onchange="applyMonthFilter()">
-                            <option value="all">All Years</option>
-                            <option value="2024">2024</option><option value="2025">2025</option><option value="2026">2026</option>
-                        </select>
-                        <span class="filter-active-badge" id="filterBadge">Filter Active</span>
-                        <button class="btn btn-secondary" onclick="clearMonthFilter()" style="padding:8px 14px; font-size:12px;">Clear Filter</button>
-                    </div>
+  <aside class="side" id="side">
+    <div class="brand"><img src="assets/skybird-logo.png" alt="Skybird" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'fallback',textContent:'Skybird'}))"></div>
+    <div class="who" id="whoami"></div>
+    <nav class="nav" id="nav">
+      <button data-view="dashboard" class="on">Dashboard</button>
+      <button data-view="customers">Customers <span class="count" id="cntCustomers">0</span></button>
+      <button data-view="expiring">Expiring <span class="count" id="cntExpiring">0</span></button>
+      <button data-view="expired">Expired <span class="count" id="cntExpired">0</span></button>
+      <button data-view="vouchers">Vouchers <span class="count" id="cntVouchers">0</span></button>
+      <button data-view="expenses">Expenses <span class="count" id="cntExpenses">0</span></button>
+      <button data-view="reports">Reports</button>
+      <button data-view="settings">Settings</button>
+    </nav>
+    <div class="side-actions">
+      <button class="btn primary" id="sideAddCustomer">Add customer</button>
+      <button class="btn warn" id="sideAddExpense">Add expense</button>
+      <button class="btn ghost" id="sideRefresh">Refresh data</button>
+      <button class="btn ghost" id="sideLogout">Sign out</button>
+    </div>
+  </aside>
 
-                    <!-- Monthly Report Card (appears when filter is active) -->
-                    <div class="monthly-report-card" id="monthlyReportCard">
-                        <h3 id="monthlyReportTitle">Monthly Report</h3>
-                        <div class="report-grid" id="monthlyReportGrid"></div>
-                    </div>
-
-                    <!-- Stats Grid -->
-                    <div class="stats-grid stats-grid-enhanced">
-                        <!-- Row 1: Customer Counts -->
-                        <div class="stat-card primary">
-                            <div class="stat-label">Total Customers</div>
-                            <div class="stat-value" id="totalCustomers">0</div>
-                            <div class="stat-subtext">All customers</div>
-                        </div>
-                        <div class="stat-card success">
-                            <div class="stat-label">Active Customers</div>
-                            <div class="stat-value" id="activeCustomers">0</div>
-                            <div class="stat-subtext">Current active</div>
-                        </div>
-                        <div class="stat-card amber">
-                            <div class="stat-label">Expiring Soon</div>
-                            <div class="stat-value" id="expiringCount">0</div>
-                            <div class="stat-subtext">Next 7 days</div>
-                        </div>
-                        <div class="stat-card danger">
-                            <div class="stat-label">Expired Customers</div>
-                            <div class="stat-value" id="expiredCustomers">0</div>
-                            <div class="stat-subtext">Subscription ended</div>
-                        </div>
-                        <!-- Row 2: Financial Cards -->
-                        <div class="stat-card primary wide">
-                            <div class="stat-label">Total Sales</div>
-                            <div class="stat-value" id="totalSales">SAR 0.00</div>
-                            <div class="stat-subtext">Sum of all customer prices (Paid + Unpaid + Active + Expired)</div>
-                        </div>
-                        <div class="stat-card success">
-                            <div class="stat-label">Paid Amount</div>
-                            <div class="stat-value" id="paidAmount">SAR 0.00</div>
-                            <div class="stat-subtext">All paid customers (Active + Expired)</div>
-                        </div>
-                        <div class="stat-card warning">
-                            <div class="stat-label">Unpaid Amount</div>
-                            <div class="stat-value" id="unpaidAmount">SAR 0.00</div>
-                            <div class="stat-subtext">All unpaid customers</div>
-                        </div>
-                        <div class="stat-card danger">
-                            <div class="stat-label">Expenses</div>
-                            <div class="stat-value" id="totalExpenses">SAR 0.00</div>
-                            <div class="stat-subtext">All recorded expenses</div>
-                        </div>
-                        <div class="stat-card purple">
-                            <div class="stat-label">Profit</div>
-                            <div class="stat-value" id="netProfit">SAR 0.00</div>
-                            <div class="stat-subtext">Active Paid Revenue minus Expenses</div>
-                        </div>
-                        <div class="stat-card" style="border-left: 4px solid #8b5cf6;">
-                            <div class="stat-label">Paid Amount - Expenses</div>
-                            <div class="stat-value" id="paidMinusExpenses" style="color: #7c3aed;">SAR 0.00</div>
-                            <div class="stat-subtext">All Paid Amount minus All Expenses</div>
-                        </div>
-                        <div class="stat-card info">
-                            <div class="stat-label">Available Vouchers</div>
-                            <div class="stat-value" id="availableVouchersCount">0</div>
-                            <div class="stat-subtext">Ready to assign</div>
-                        </div>
-                    </div>
-
-                    <div class="search-row">
-                        <input id="customerSearch" type="text" placeholder="Search name / room / mobile / voucher..." />
-                        <button class="btn btn-secondary" onclick="clearSearch()" style="padding:10px 14px;">Clear</button>
-                    </div>
-
-                    <div class="alert alert-warning" id="alertBox"></div>
-
-                    <div class="tabs">
-                        <button class="tab active" onclick="switchTab('active')">Active Customers</button>
-                        <button class="tab" onclick="switchTab('expiring')">&#9888;&#65039; Expiring Soon</button>
-                        <button class="tab" onclick="switchTab('expired')">&#128230; Expired</button>
-                        <button class="tab" onclick="switchTab('vouchers')">&#127915; Vouchers</button>
-                        <button class="tab" onclick="switchTab('expenses')">&#128178; Expenses</button>
-                    </div>
-
-                    <!-- Active Tab -->
-                    <div id="activeTab" class="tab-content active">
-                        <table class="customer-table">
-                            <thead><tr><th>Name</th><th>Room</th><th>Mobile</th><th>Voucher</th><th>Price (SAR)</th><th>Status</th><th>Expiry</th><th>Actions</th></tr></thead>
-                            <tbody id="activeCustomersTable"><tr><td colspan="8" class="empty-state">No active customers</td></tr></tbody>
-                        </table>
-                    </div>
-
-                    <!-- Expiring Tab -->
-                    <div id="expiringTab" class="tab-content">
-                        <table class="customer-table">
-                            <thead><tr><th>Name</th><th>Room</th><th>Mobile</th><th>Voucher</th><th>Price (SAR)</th><th>Status</th><th>Expiry</th><th>Days Left</th><th>Actions</th></tr></thead>
-                            <tbody id="expiringCustomersTable"><tr><td colspan="9" class="empty-state">No expiring customers</td></tr></tbody>
-                        </table>
-                    </div>
-
-                    <!-- Expired Tab -->
-                    <div id="expiredTab" class="tab-content">
-                        <table class="customer-table">
-                            <thead><tr><th>Name</th><th>Room</th><th>Mobile</th><th>Voucher</th><th>Price (SAR)</th><th>Status</th><th>Expired Date</th><th>Actions</th></tr></thead>
-                            <tbody id="expiredCustomersTable"><tr><td colspan="8" class="empty-state">No expired customers</td></tr></tbody>
-                        </table>
-                    </div>
-
-                    <!-- Vouchers Tab -->
-                    <div id="vouchersTab" class="tab-content">
-                        <div style="margin-bottom: 20px;">
-                            <button class="btn btn-success" onclick="openVoucherModal()">&#10133; Add/Upload Vouchers</button>
-                            <button class="btn btn-info" onclick="openAssignVoucherModal()">&#10133; Assign Voucher to Customer</button>
-                        </div>
-                        <table class="customer-table">
-                            <thead><tr><th>Voucher Code</th><th>Status</th><th>Customer</th><th>Room</th><th>Assigned Date</th><th>Actions</th></tr></thead>
-                            <tbody id="vouchersTable"><tr><td colspan="6" class="empty-state">No vouchers available</td></tr></tbody>
-                        </table>
-                    </div>
-
-                    <!-- Expenses Tab -->
-                    <div id="expensesTab" class="tab-content">
-                        <div class="expense-summary">
-                            <div class="expense-summary-card"><div class="es-label">Total Sales</div><div class="es-value income" id="expSummaryTotalAmount">SAR 0.00</div></div>
-                            <div class="expense-summary-card"><div class="es-label">Paid Amount</div><div class="es-value income" id="expSummaryPaid">SAR 0.00</div></div>
-                            <div class="expense-summary-card"><div class="es-label">Unpaid Amount</div><div class="es-value warning" id="expSummaryUnpaid">SAR 0.00</div></div>
-                            <div class="expense-summary-card"><div class="es-label">Expenses</div><div class="es-value expense" id="expSummaryExpenses">SAR 0.00</div></div>
-                            <div class="expense-summary-card"><div class="es-label">Profit</div><div class="es-value net" id="expSummaryNet">SAR 0.00</div></div>
-                            <div class="expense-summary-card"><div class="es-label">Paid - Expenses</div><div class="es-value" id="expSummaryPaidMinusExpenses" style="color:#7c3aed;">SAR 0.00</div></div>
-                            <div class="expense-summary-card"><div class="es-label">This Month Expenses</div><div class="es-value expense" id="expSummaryThisMonth">SAR 0.00</div></div>
-                        </div>
-                        <div class="filter-row">
-                            <input type="text" id="expenseSearch" placeholder="Search expenses..." style="flex:1; min-width:150px;" oninput="renderExpenses()">
-                            <select id="expenseCategoryFilter" onchange="renderExpenses()">
-                                <option value="">All Categories</option>
-                                <option value="Internet">Internet / ISP</option><option value="Electricity">Electricity</option>
-                                <option value="Rent">Rent</option><option value="Maintenance">Maintenance</option>
-                                <option value="Equipment">Equipment</option><option value="Salary">Salary</option><option value="Other">Other</option>
-                            </select>
-                            <input type="date" id="expenseDateFrom" onchange="renderExpenses()" title="From date">
-                            <input type="date" id="expenseDateTo" onchange="renderExpenses()" title="To date">
-                            <button class="btn btn-secondary" onclick="clearExpenseFilters()" style="padding:8px 14px;">Clear Filters</button>
-                        </div>
-                        <div style="margin-bottom: 16px; display:flex; gap:10px; flex-wrap:wrap;">
-                            <button class="btn" onclick="openAddExpenseModal()" style="background:#d32f2f; color:white;">&#10133; Add Expense</button>
-                            <button class="btn btn-info" onclick="exportExpensesCSV()" style="font-size:13px;">&#128196; Export CSV</button>
-                        </div>
-                        <table class="customer-table">
-                            <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount (SAR)</th><th>Notes</th><th>Actions</th></tr></thead>
-                            <tbody id="expensesTable"><tr><td colspan="6" class="empty-state">No expenses recorded yet</td></tr></tbody>
-                        </table>
-                    </div>
-                </main>
-            </div>
-        </div>
+  <main class="main">
+    <div class="topbar">
+      <button class="btn ghost menu-btn" id="menuBtn">Menu</button>
+      <h1 id="viewTitle">Dashboard</h1>
+      <div class="search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="globalSearch" type="search" placeholder="Search name, room, mobile, voucher, expense…">
+        <kbd>/</kbd>
+      </div>
+      <select id="fMonth" title="Month"></select>
+      <select id="fYear" title="Year"></select>
+      <button class="btn ghost" id="clearPeriod">All time</button>
     </div>
 
-    <!-- Add/Edit Customer Modal -->
-    <div id="customerModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header" id="modalTitle">Add Customer</div>
-            <div class="form-group"><label>Full Name *</label><input type="text" id="fullName" placeholder="Customer name" required></div>
-            <div class="form-group"><label>Room Number *</label><input type="text" id="roomNo" placeholder="Room number" required></div>
-            <div class="form-group"><label>Mobile Number *</label><input type="text" id="mobileNumber" placeholder="Mobile number"></div>
-            <div class="form-group"><label>Voucher Code * (8 digits)</label><input type="text" id="voucherCode" placeholder="12345678" maxlength="8" pattern="\d{8}" required><small style="color: #666;">Must be exactly 8 digits (e.g., 12345678)</small></div>
-            <div class="form-group"><label>Price *</label><input type="number" id="price" placeholder="Price" step="0.01"></div>
-            <div class="form-group"><label>Buy Date *</label><input type="date" id="buyDate" required></div>
-            <div class="form-group"><label>Validity Days *</label><select id="validityDays" required><option value="">Select days</option><option value="7">7 Days</option><option value="15">15 Days</option><option value="30">30 Days</option><option value="60">60 Days</option><option value="90">90 Days</option></select></div>
-            <div class="form-group"><label>Plan Name</label><input type="text" id="planName" placeholder="Plan name"></div>
-            <div class="form-group"><label>Payment Status *</label><select id="isPaid" required><option value="1">Paid</option><option value="0">Unpaid</option></select></div>
-            <div class="form-group"><label>Reminder (optional)</label><textarea id="notes" placeholder="Reminder / note (optional)" rows="3"></textarea></div>
-            <div class="form-buttons"><button class="btn-save" onclick="saveCustomer()">Save Customer</button><button class="btn-cancel" onclick="closeCustomerModal()">Cancel</button></div>
+    <!-- DASHBOARD -->
+    <section data-panel="dashboard">
+      <div class="card">
+        <h2>Overview <span class="sub" id="periodLabel">All time</span></h2>
+        <div class="kpis" id="kpis"></div>
+      </div>
+      <div class="split" style="margin-top:14px">
+        <div class="card">
+          <h2>Collected vs spent <span class="sub">last 6 months</span></h2>
+          <div class="bars" id="barChart"></div>
+          <div class="legend"><span><i style="background:#3b82f6"></i>Collected</span><span><i style="background:#dc2626"></i>Expenses</span></div>
         </div>
-    </div>
-
-    <!-- Voucher Management Modal -->
-    <div id="voucherModal" class="modal">
-        <div class="modal-content" style="max-width: 700px;">
-            <div class="modal-header">&#127915; Voucher Management</div>
-            <div style="margin-bottom: 20px;">
-                <h3 style="margin-bottom: 15px;">Upload Vouchers from Excel</h3>
-                <div class="file-upload" onclick="document.getElementById('voucherFile').click()">
-                    <input type="file" id="voucherFile" accept=".xlsx,.xls,.csv" onchange="handleVoucherFileUpload(event)">
-                    <p>&#128193; Click to upload Excel file with 8-digit voucher codes</p>
-                    <p style="font-size: 12px; color: #666; margin-top: 10px;">File should contain 8-digit numbers (e.g., 12345678, 87654321)</p>
-                </div>
-                <div id="voucherUploadResult" style="margin-top: 10px;"></div>
-            </div>
-            <hr style="margin: 20px 0;">
-            <div style="margin-bottom: 20px;">
-                <h3 style="margin-bottom: 15px;">Generate Random 8-Digit Vouchers</h3>
-                <div class="form-group"><label>Quantity to Generate</label><input type="number" id="voucherQuantity" value="10" min="1" max="100"></div>
-                <button class="btn btn-success" onclick="generateVouchers()" style="width: 100%; margin-top: 10px;">Generate 8-Digit Vouchers</button>
-                <div id="voucherGenerateResult" style="margin-top: 10px;"></div>
-            </div>
-            <hr style="margin: 20px 0;">
-            <div>
-                <h3 style="margin-bottom: 15px;">Recent Vouchers (<span id="voucherCount">0</span> total)</h3>
-                <div class="voucher-list" id="voucherList"><p class="empty-state">No vouchers yet</p></div>
-            </div>
-            <div class="form-buttons" style="margin-top: 20px;"><button class="btn-cancel" onclick="closeVoucherModal()" style="flex: 1;">Close</button></div>
+        <div class="card">
+          <h2>Needs attention</h2>
+          <div class="tbl-wrap">
+            <table style="min-width:auto">
+              <thead><tr><th>Customer</th><th>Room</th><th>Status</th><th></th></tr></thead>
+              <tbody id="attentionBody"></tbody>
+            </table>
+          </div>
         </div>
-    </div>
-
-    <!-- Assign Voucher Modal -->
-    <div id="assignVoucherModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">&#10133; Assign Voucher to Customer</div>
-            <div class="form-group"><label>Select Available Voucher *</label><select id="assignVoucherCode" required><option value="">-- Choose Voucher --</option></select><p style="font-size: 12px; color: #666; margin-top: 5px;">Only available (unassigned) vouchers are shown</p></div>
-            <hr style="margin: 20px 0;">
-            <div class="form-group"><label>Customer Full Name *</label><input type="text" id="assignFullName" placeholder="Customer name" required></div>
-            <div class="form-group"><label>Room Number *</label><input type="text" id="assignRoomNo" placeholder="Room number" required></div>
-            <div class="form-group"><label>Mobile Number *</label><input type="text" id="assignMobileNumber" placeholder="Mobile number" required></div>
-            <div class="form-group"><label>Price (SAR) *</label><input type="number" id="assignPrice" placeholder="Price" step="0.01" required></div>
-            <div class="form-group"><label>Buy Date *</label><input type="date" id="assignBuyDate" required></div>
-            <div class="form-group"><label>Validity Days *</label><select id="assignValidityDays" required><option value="">Select days</option><option value="7">7 Days</option><option value="15">15 Days</option><option value="30">30 Days</option><option value="60">60 Days</option><option value="90">90 Days</option></select></div>
-            <div class="form-group"><label>Plan Name</label><input type="text" id="assignPlanName" placeholder="Plan name"></div>
-            <div class="form-group"><label>Payment Status *</label><select id="assignIsPaid" required><option value="1">Paid</option><option value="0">Unpaid</option></select></div>
-            <div class="form-group"><label>Notes (optional)</label><textarea id="assignNotes" placeholder="Notes" rows="2"></textarea></div>
-            <div class="form-buttons"><button class="btn-save" onclick="assignVoucherToCustomer()">Assign Voucher & Save Customer</button><button class="btn-cancel" onclick="closeAssignVoucherModal()">Cancel</button></div>
+      </div>
+      <div class="card">
+        <h2>Latest activity</h2>
+        <div class="tbl-wrap">
+          <table><thead><tr><th>Customer</th><th>Room</th><th>Voucher</th><th>Price</th><th>Payment</th><th>Bought</th><th>Expires</th></tr></thead>
+          <tbody id="recentBody"></tbody></table>
         </div>
-    </div>
+      </div>
+    </section>
 
-    <!-- Add/Edit Expense Modal -->
-    <div id="expenseModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header" id="expenseModalTitle">&#128178; Add Expense</div>
-            <div class="form-group"><label>Category *</label><select id="expenseCategory" required><option value="">Select Category</option><option value="Internet">Internet / ISP</option><option value="Electricity">Electricity</option><option value="Rent">Rent</option><option value="Maintenance">Maintenance</option><option value="Equipment">Equipment / Hardware</option><option value="Salary">Salary</option><option value="Other">Other</option></select></div>
-            <div class="form-group"><label>Description *</label><input type="text" id="expenseDescription" placeholder="e.g., Monthly internet bill" required></div>
-            <div class="grid-2">
-                <div class="form-group"><label>Amount (SAR) *</label><input type="number" id="expenseAmount" placeholder="0.00" step="0.01" min="0" required></div>
-                <div class="form-group"><label>Date *</label><input type="date" id="expenseDate" required></div>
-            </div>
-            <div class="form-group"><label>Notes (optional)</label><textarea id="expenseNotes" placeholder="Additional notes..." rows="3"></textarea></div>
-            <div class="form-buttons"><button class="btn-save" onclick="saveExpense()" style="background:#d32f2f;">Save Expense</button><button class="btn-cancel" onclick="closeExpenseModal()">Cancel</button></div>
+    <!-- CUSTOMERS / EXPIRING / EXPIRED share one panel -->
+    <section data-panel="customers" style="display:none">
+      <div class="card">
+        <div class="toolbar">
+          <button class="chip" data-status="all">All</button>
+          <button class="chip" data-status="active">Active</button>
+          <button class="chip" data-status="expiring">Expiring</button>
+          <button class="chip" data-status="expired">Expired</button>
+          <select id="fPay"><option value="all">Any payment</option><option value="paid">Paid</option><option value="unpaid">Unpaid</option></select>
+          <select id="fPlan"><option value="all">Any plan</option></select>
+          <span class="spacer"></span>
+          <button class="btn primary" id="btnAddCustomer">Add customer</button>
+          <button class="btn ghost" id="btnExportCustomers">Export CSV</button>
         </div>
-    </div>
-
-    <!-- Admin Panel Modal -->
-    <div id="adminModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">Admin Panel</div>
-            <div style="margin-bottom: 20px;">
-                <button class="btn btn-primary" onclick="switchAdminTab('agents')" style="width: 100%; margin-bottom: 10px;">&#128101; Manage Agents</button>
-                <button class="btn btn-primary" onclick="switchAdminTab('password')" style="width: 100%;">&#128274; Change Password</button>
-            </div>
-            <div id="agentsTab" style="display: none;">
-                <h3 style="margin-bottom: 15px;">Manage Agents</h3>
-                <div id="agentsList" style="margin-bottom: 15px;"></div>
-                <div class="form-group"><label>Add New Agent</label><input type="text" id="newAgentName" placeholder="Agent name"></div>
-                <div class="form-group"><input type="email" id="newAgentEmail" placeholder="Agent email"></div>
-                <button class="btn btn-primary" onclick="addAgent()" style="width: 100%;">Add Agent</button>
-            </div>
-            <div id="passwordTab" style="display: none;">
-                <h3 style="margin-bottom: 15px;">Change Password</h3>
-                <div class="form-group"><label>Current Password</label><input type="password" id="currentPassword" placeholder="Current password"></div>
-                <div class="form-group"><label>New Password</label><input type="password" id="newPassword" placeholder="New password"></div>
-                <div class="form-group"><label>Confirm Password</label><input type="password" id="confirmPassword" placeholder="Confirm password"></div>
-                <button class="btn btn-primary" onclick="changePassword()" style="width: 100%; margin-bottom: 10px;">Change Password</button>
-            </div>
-            <button class="btn btn-danger" onclick="closeAdminPanel()" style="width: 100%; margin-top: 20px;">Close</button>
+        <div class="bulkbar" id="bulkbar">
+          <strong id="bulkCount">0 selected</strong>
+          <button class="btn sm ok" id="bulkPaid">Mark paid</button>
+          <button class="btn sm ghost" id="bulkUnpaid">Mark unpaid</button>
+          <button class="btn sm bad" id="bulkDelete">Delete</button>
+          <button class="btn sm ghost" id="bulkClear">Clear selection</button>
         </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr>
+              <th style="width:34px"><input type="checkbox" id="selAll"></th>
+              <th class="sortable" data-sort="full_name">Name</th>
+              <th class="sortable" data-sort="room_no">Room</th>
+              <th>Mobile</th>
+              <th>Voucher</th>
+              <th class="sortable" data-sort="price">Price</th>
+              <th>Payment</th>
+              <th class="sortable" data-sort="buy_date">Bought</th>
+              <th class="sortable" data-sort="expiry_date">Expires</th>
+              <th>Status</th>
+              <th style="min-width:230px">Actions</th>
+            </tr></thead>
+            <tbody id="customerBody"></tbody>
+          </table>
+        </div>
+        <div class="foot">
+          <span id="custFoot"></span>
+          <span class="spacer"></span>
+          <button class="btn ghost sm" id="loadMoreCust" style="display:none">Show more</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VOUCHERS -->
+    <section data-panel="vouchers" style="display:none">
+      <div class="card">
+        <div class="toolbar">
+          <select id="fVoucher"><option value="all">All vouchers</option><option value="available">Available</option><option value="assigned">Assigned</option></select>
+          <span class="spacer"></span>
+          <button class="btn ok" id="btnImportVouchers">Import or generate</button>
+          <button class="btn ghost" id="btnExportVouchers">Export CSV</button>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Code</th><th>Status</th><th>Customer</th><th>Room</th><th>Assigned</th><th style="min-width:200px">Actions</th></tr></thead>
+            <tbody id="voucherBody"></tbody>
+          </table>
+        </div>
+        <div class="foot"><span id="voucherFoot"></span></div>
+      </div>
+    </section>
+
+    <!-- EXPENSES -->
+    <section data-panel="expenses" style="display:none">
+      <div class="card">
+        <div class="kpis" id="expenseKpis"></div>
+      </div>
+      <div class="card">
+        <div class="toolbar">
+          <select id="fCat"><option value="all">All categories</option></select>
+          <input type="date" id="fFrom" title="From">
+          <input type="date" id="fTo" title="To">
+          <button class="btn ghost" id="clearExpFilters">Clear</button>
+          <span class="spacer"></span>
+          <button class="btn warn" id="btnAddExpense">Add expense</button>
+          <button class="btn ghost" id="btnExportExpenses">Export CSV</button>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr>
+              <th class="sortable" data-esort="expense_date">Date</th>
+              <th>Category</th><th>Description</th>
+              <th class="sortable" data-esort="amount">Amount</th>
+              <th>Notes</th><th style="min-width:150px">Actions</th>
+            </tr></thead>
+            <tbody id="expenseBody"></tbody>
+          </table>
+        </div>
+        <div class="foot"><span id="expenseFoot"></span></div>
+      </div>
+    </section>
+
+    <!-- REPORTS -->
+    <section data-panel="reports" style="display:none">
+      <div class="card">
+        <h2>Month by month <span class="sub">based on purchase date and expense date</span></h2>
+        <div class="tbl-wrap">
+          <table><thead><tr><th>Month</th><th>Customers</th><th>Sales</th><th>Collected</th><th>Outstanding</th><th>Expenses</th><th>Collected − expenses</th></tr></thead>
+          <tbody id="monthlyBody"></tbody></table>
+        </div>
+        <div class="foot"><button class="btn ghost sm" id="btnExportMonthly">Export CSV</button><button class="btn ghost sm" id="btnPrintReport">Print</button></div>
+      </div>
+      <div class="split">
+        <div class="card">
+          <h2>Where the money goes <span class="sub" id="catPeriod"></span></h2>
+          <div class="breakdown" id="catBreakdown"></div>
+        </div>
+        <div class="card">
+          <h2>Plans in use</h2>
+          <div class="breakdown" id="planBreakdown"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Unpaid customers</h2>
+        <div class="tbl-wrap">
+          <table><thead><tr><th>Customer</th><th>Room</th><th>Mobile</th><th>Amount</th><th>Bought</th><th>Status</th><th></th></tr></thead>
+          <tbody id="debtBody"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section data-panel="settings" style="display:none">
+      <div class="split">
+        <div class="card">
+          <h2>Preferences</h2>
+          <div class="grid2">
+            <div class="field"><label for="setTheme">Appearance</label><select id="setTheme"><option value="dark">Dark</option><option value="light">Light</option></select></div>
+            <div class="field"><label for="setCurrency">Currency label</label><input id="setCurrency" placeholder="SAR"></div>
+            <div class="field"><label for="setThreshold">Call a plan “expiring” within</label><input id="setThreshold" type="number" min="1" max="60"><small>Days before the expiry date.</small></div>
+            <div class="field"><label for="setDial">WhatsApp country code</label><input id="setDial" placeholder="966"><small>Used when a mobile number has no country code.</small></div>
+          </div>
+          <div class="field"><label for="setTemplate">Reminder message</label><textarea id="setTemplate" rows="3"></textarea><small>Placeholders: {name} {room} {voucher} {expiry} {days} {price}</small></div>
+          <button class="btn primary" id="saveSettings">Save preferences</button>
+        </div>
+        <div class="card">
+          <h2>Account</h2>
+          <div class="field"><label for="newPass">New password</label><input id="newPass" type="password" placeholder="At least 8 characters"></div>
+          <div class="field"><label for="newPass2">Confirm new password</label><input id="newPass2" type="password"></div>
+          <button class="btn primary" id="changePass">Change password</button>
+          <h2 style="margin-top:22px">Backup</h2>
+          <p class="dim" style="font-size:13px;margin-bottom:10px">Download everything currently loaded as one JSON file.</p>
+          <button class="btn ghost" id="btnBackup">Download backup</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Staff notes <span class="sub">stored in this browser only</span></h2>
+        <div class="grid2">
+          <div class="field"><label for="agentName">Name</label><input id="agentName" placeholder="Agent name"></div>
+          <div class="field"><label for="agentPhone">Phone or email</label><input id="agentPhone" placeholder="Contact"></div>
+        </div>
+        <button class="btn ghost" id="addAgent">Add to list</button>
+        <div id="agentList" style="margin-top:14px;display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ============ MODALS ============ -->
+<div class="modal" id="mCustomer"><div class="sheet">
+  <header><h3 id="mCustomerTitle">Add customer</h3><button class="x" data-close>&times;</button></header>
+  <div class="body">
+    <div class="grid2">
+      <div class="field"><label for="cName">Full name</label><input id="cName" placeholder="Customer name"></div>
+      <div class="field"><label for="cRoom">Room</label><input id="cRoom" placeholder="e.g. 204"></div>
+      <div class="field"><label for="cMobile">Mobile</label><input id="cMobile" placeholder="05xxxxxxxx"></div>
+      <div class="field"><label for="cVoucherPick">Pick an available voucher</label><select id="cVoucherPick"><option value="">Type one manually</option></select></div>
+      <div class="field"><label for="cVoucher">Voucher code</label><input id="cVoucher" maxlength="8" inputmode="numeric" placeholder="8 digits"><small>Exactly 8 digits.</small></div>
+      <div class="field"><label for="cPrice">Price</label><input id="cPrice" type="number" step="0.01" min="0" placeholder="0.00"></div>
+      <div class="field"><label for="cBuy">Purchase date</label><input id="cBuy" type="date"></div>
+      <div class="field"><label for="cDays">Validity</label><select id="cDays">
+        <option value="7">7 days</option><option value="15">15 days</option><option value="30" selected>30 days</option>
+        <option value="60">60 days</option><option value="90">90 days</option><option value="180">180 days</option><option value="365">365 days</option>
+      </select></div>
+      <div class="field"><label for="cPlan">Plan name</label><input id="cPlan" placeholder="e.g. Home 30"></div>
+      <div class="field"><label for="cPaid">Payment</label><select id="cPaid"><option value="1">Paid</option><option value="0">Unpaid</option></select></div>
     </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script>
-        const SUPABASE_URL = 'https://nayxxilobsifspqmzsre.supabase.co';
-        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5heXh4aWxvYnNpZnNwcW16c3JlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU0MDAwNDQsImV4cCI6MjA5MDk3NjA0NH0.49lbgMZJiEwnsDsO98d5htlRLddVoq4H3DYCGpDR2pI';
-        const TABLE_NAME = 'billing_customers';
-        const VOUCHER_TABLE = 'vouchers';
-        const EXPENSE_TABLE = 'expenses';
-
-        let currentUser = null;
-        let currentEditingId = null;
-        let currentEditingExpenseId = null;
-        let allCustomers = [];
-        let allVouchers = [];
-        let allExpenses = [];
-        let customerSearchQuery = '';
-        let filterMonth = 'all';
-        let filterYear = 'all';
-
-        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-        let sbSession = null;
-
-        // ==========================================
-        // INIT
-        // ==========================================
-        window.addEventListener('load', async () => {
-            const { data } = await sb.auth.getSession();
-            sbSession = data?.session || null;
-            if (sbSession) {
-                currentUser = { email: sbSession.user?.email || 'user' };
-                showDashboard();
-                bindSearch();
-                loadAll();
-                populateYearFilter();
-            }
-        });
-
-        async function loadAll() {
-            await Promise.all([loadCustomers(), loadVouchers(), loadExpenses()]);
-            await loadDashboardStats();
-        }
-
-        function bindSearch() {
-            const input = document.getElementById('customerSearch');
-            if (!input) return;
-            input.addEventListener('input', () => {
-                customerSearchQuery = input.value.trim().toLowerCase();
-                renderCustomers();
-            });
-        }
-
-        function clearSearch() {
-            customerSearchQuery = '';
-            const input = document.getElementById('customerSearch');
-            if (input) input.value = '';
-            renderCustomers();
-        }
-
-        // ==========================================
-        // AUTH
-        // ==========================================
-        async function handleLogin() {
-            const email = document.getElementById('loginUsername').value.trim();
-            const password = document.getElementById('loginPassword').value;
-            if (!email || !password) { alert('Enter email and password'); return; }
-            const { data, error } = await sb.auth.signInWithPassword({ email, password });
-            if (error) { alert('Login failed: ' + error.message); return; }
-            sbSession = data.session;
-            currentUser = { email: data.user?.email || email };
-            showDashboard();
-            loadAll();
-            populateYearFilter();
-        }
-
-        async function handleLogout() {
-            await sb.auth.signOut();
-            currentUser = null;
-            sbSession = null;
-            location.reload();
-        }
-
-        function showDashboard() {
-            document.getElementById('loginScreen').style.display = 'none';
-            document.getElementById('dashboardScreen').style.display = 'block';
-            bindSearch();
-        }
-
-        // ==========================================
-        // MONTH FILTER
-        // ==========================================
-        function populateYearFilter() {
-            const sel = document.getElementById('filterYear');
-            const y = new Date().getFullYear();
-            sel.innerHTML = '<option value="all">All Years</option>';
-            for (let i = y - 2; i <= y + 1; i++) sel.innerHTML += `<option value="${i}">${i}</option>`;
-        }
-
-        function applyMonthFilter() {
-            filterMonth = document.getElementById('filterMonth').value;
-            filterYear = document.getElementById('filterYear').value;
-            const badge = document.getElementById('filterBadge');
-            const reportCard = document.getElementById('monthlyReportCard');
-            if (filterMonth !== 'all' || filterYear !== 'all') {
-                badge.classList.add('show');
-                reportCard.classList.add('show');
-            } else {
-                badge.classList.remove('show');
-                reportCard.classList.remove('show');
-            }
-            loadDashboardStats();
-            renderCustomers();
-        }
-
-        function clearMonthFilter() {
-            document.getElementById('filterMonth').value = 'all';
-            document.getElementById('filterYear').value = 'all';
-            filterMonth = 'all';
-            filterYear = 'all';
-            document.getElementById('filterBadge').classList.remove('show');
-            document.getElementById('monthlyReportCard').classList.remove('show');
-            loadDashboardStats();
-            renderCustomers();
-        }
-
-        // ==========================================
-        // DATA LOADING
-        // ==========================================
-        async function loadCustomers() {
-            try {
-                if (!sbSession?.access_token) return;
-                const r = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE_NAME}`, {
-                    headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${sbSession.access_token}` }
-                });
-                if (r.ok) { allCustomers = await r.json(); renderCustomers(); }
-            } catch (e) { console.error('Error loading customers:', e); }
-        }
-
-        async function loadVouchers() {
-            try {
-                if (!sbSession?.access_token) return;
-                const r = await fetch(`${SUPABASE_URL}/rest/v1/${VOUCHER_TABLE}?order=created_at.desc`, {
-                    headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${sbSession.access_token}` }
-                });
-                if (r.ok) {
-                    allVouchers = await r.json();
-                    updateVoucherStats();
-                    renderVouchers();
-                    updateAvailableVoucherDropdown();
-                }
-            } catch (e) { console.error('Error loading vouchers:', e); }
-        }
-
-        async function loadExpenses() {
-            try {
-                if (!sbSession?.access_token) return;
-                const r = await fetch(`${SUPABASE_URL}/rest/v1/${EXPENSE_TABLE}?order=expense_date.desc`, {
-                    headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${sbSession.access_token}` }
-                });
-                if (r.ok) { allExpenses = await r.json(); renderExpenses(); }
-            } catch (e) { console.error('Error loading expenses:', e); }
-        }
-
-        // ==========================================
-        // DASHBOARD CALCULATIONS
-        // ==========================================
-        async function loadDashboardStats() {
-            updateDashboardClientSide();
-        }
-
-        function setMoneyValue(id, amount) {
-            const el = document.getElementById(id);
-            if (!el) return;
-            el.textContent = `SAR ${Number(amount || 0).toFixed(2)}`;
-        }
-
-        function updateDashboardFromStats(s) {
-            // Customer counts
-            document.getElementById('totalCustomers').textContent = s.total_customers || 0;
-            document.getElementById('activeCustomers').textContent = s.active_count || 0;
-            document.getElementById('expiringCount').textContent = s.expiring_count || 0;
-            document.getElementById('expiredCustomers').textContent = s.expired_count || 0;
-
-            // Financial values
-            setMoneyValue('totalSales', s.total_sales);
-            setMoneyValue('paidAmount', s.paid_amount);
-            setMoneyValue('unpaidAmount', s.unpaid_amount);
-            setMoneyValue('totalExpenses', s.total_expenses);
-
-            const netEl = document.getElementById('netProfit');
-            netEl.textContent = `SAR ${Number(s.profit || 0).toFixed(2)}`;
-            netEl.className = 'stat-value ' + ((s.profit || 0) >= 0 ? 'net-positive' : 'net-negative');
-
-            const pmeEl = document.getElementById('paidMinusExpenses');
-            pmeEl.textContent = `SAR ${Number(s.paid_minus_expenses || 0).toFixed(2)}`;
-            pmeEl.className = 'stat-value ' + ((s.paid_minus_expenses || 0) >= 0 ? 'net-positive' : 'net-negative');
-
-            // Expenses tab summary
-            setMoneyValue('expSummaryTotalAmount', s.total_sales);
-            setMoneyValue('expSummaryPaid', s.paid_amount);
-            setMoneyValue('expSummaryUnpaid', s.unpaid_amount);
-            setMoneyValue('expSummaryExpenses', s.total_expenses);
-
-            const expNetEl = document.getElementById('expSummaryNet');
-            expNetEl.textContent = `SAR ${Number(s.profit || 0).toFixed(2)}`;
-            expNetEl.className = 'es-value net ' + ((s.profit || 0) >= 0 ? 'net-positive' : 'net-negative');
-
-            const expPmeEl = document.getElementById('expSummaryPaidMinusExpenses');
-            if (expPmeEl) {
-                expPmeEl.textContent = `SAR ${Number(s.paid_minus_expenses || 0).toFixed(2)}`;
-                expPmeEl.className = 'es-value ' + ((s.paid_minus_expenses || 0) >= 0 ? 'net-positive' : 'net-negative');
-            }
-
-            setMoneyValue('expSummaryThisMonth', s.this_month_expenses);
-
-            if (filterMonth !== 'all' || filterYear !== 'all') {
-                renderMonthlyReport(s);
-            }
-        }
-
-        function updateDashboardClientSide() {
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            const sevenDaysLater = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
-
-            // Apply month/year filter to customer list
-            let list = allCustomers;
-            if (filterMonth !== 'all' || filterYear !== 'all') {
-                list = allCustomers.filter(c => {
-                    const d = new Date(c.buy_date);
-                    if (filterMonth !== 'all' && d.getMonth() !== parseInt(filterMonth)) return false;
-                    if (filterYear !== 'all' && d.getFullYear() !== parseInt(filterYear)) return false;
-                    return true;
-                });
-            }
-
-            // Categorize customers
-            const active = list.filter(c => new Date(c.expiry_date) >= today);
-            const expiring = active.filter(c => {
-                const e = new Date(c.expiry_date);
-                return e >= today && e <= sevenDaysLater;
-            });
-            const notExpiring = active.filter(c => {
-                const e = new Date(c.expiry_date);
-                return e > sevenDaysLater;
-            });
-            const expired = list.filter(c => new Date(c.expiry_date) < today);
-
-            // Financial calculations per requirements
-            // 1. Total Sales = Sum of ALL customer prices (all statuses, all expiry states)
-            const totalSales = list.reduce((sum, c) => sum + (parseFloat(c.price) || 0), 0);
-
-            // 2. Paid Amount = Sum of all customers where is_paid = 1 (regardless of expiry)
-            const paidAmount = list
-                .filter(c => Number(c.is_paid) === 1)
-                .reduce((sum, c) => sum + (parseFloat(c.price) || 0), 0);
-
-            // 3. Unpaid Amount = Sum of all customers where is_paid = 0 (regardless of expiry)
-            const unpaidAmount = list
-                .filter(c => Number(c.is_paid) !== 1)
-                .reduce((sum, c) => sum + (parseFloat(c.price) || 0), 0);
-
-            // 4. Expenses = Sum of all expense amounts
-            const totalExpenses = allExpenses.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
-
-            // 5. Profit = Active Paid Revenue - Total Expenses
-            //    Only customers who are BOTH Active (not expired) AND Paid
-            const activePaidRevenue = list
-                .filter(c => Number(c.is_paid) === 1 && new Date(c.expiry_date) >= today)
-                .reduce((sum, c) => sum + (parseFloat(c.price) || 0), 0);
-            const profit = activePaidRevenue - totalExpenses;
-
-            // Paid Amount - Expenses (all paid customers minus all expenses)
-            const paidMinusExpenses = paidAmount - totalExpenses;
-
-            // This month expenses
-            const now = new Date();
-            const thisMonthExp = allExpenses.filter(e => {
-                const d = new Date(e.expense_date);
-                return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-            }).reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
-
-            updateDashboardFromStats({
-                total_customers: list.length,
-                total_sales: totalSales,
-                paid_amount: paidAmount,
-                unpaid_amount: unpaidAmount,
-                total_expenses: totalExpenses,
-                profit: profit,
-                paid_minus_expenses: paidMinusExpenses,
-                active_count: active.length,
-                expired_count: expired.length,
-                expiring_count: expiring.length,
-                this_month_expenses: thisMonthExp
-            });
-        }
-
-        function renderMonthlyReport(s) {
-            const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-            let title = '';
-            if (filterMonth !== 'all' && filterYear !== 'all') title = `Report: ${monthNames[parseInt(filterMonth)]} ${filterYear}`;
-            else if (filterMonth !== 'all') title = `Report: ${monthNames[parseInt(filterMonth)]} (All Years)`;
-            else title = `Report: Year ${filterYear}`;
-            document.getElementById('monthlyReportTitle').textContent = title;
-
-            document.getElementById('monthlyReportGrid').innerHTML = `
-                <div class="report-item"><div class="ri-label">Total Sales</div><div class="ri-value" style="color:#2563eb;">SAR ${Number(s.total_sales||0).toFixed(2)}</div></div>
-                <div class="report-item"><div class="ri-label">Paid Amount</div><div class="ri-value" style="color:#2e7d32;">SAR ${Number(s.paid_amount||0).toFixed(2)}</div></div>
-                <div class="report-item"><div class="ri-label">Unpaid Amount</div><div class="ri-value" style="color:#f59e0b;">SAR ${Number(s.unpaid_amount||0).toFixed(2)}</div></div>
-                <div class="report-item"><div class="ri-label">Expenses</div><div class="ri-value" style="color:#d32f2f;">SAR ${Number(s.total_expenses||0).toFixed(2)}</div></div>
-                <div class="report-item"><div class="ri-label">Profit</div><div class="ri-value" style="color:${(s.profit||0)>=0?'#2e7d32':'#d32f2f'};">SAR ${Number(s.profit||0).toFixed(2)}</div></div>
-                <div class="report-item"><div class="ri-label">Paid - Expenses</div><div class="ri-value" style="color:${(s.paid_minus_expenses||0)>=0?'#2e7d32':'#d32f2f'};">SAR ${Number(s.paid_minus_expenses||0).toFixed(2)}</div></div>
-                <div class="report-item"><div class="ri-label">Total Customers</div><div class="ri-value">${s.total_customers||0}</div></div>
-                <div class="report-item"><div class="ri-label">Active</div><div class="ri-value">${s.active_count||0}</div></div>
-                <div class="report-item"><div class="ri-label">Expiring Soon</div><div class="ri-value">${s.expiring_count||0}</div></div>
-                <div class="report-item"><div class="ri-label">Expired</div><div class="ri-value">${s.expired_count||0}</div></div>
-            `;
-        }
-
-        function updateVoucherStats() {
-            const available = allVouchers.filter(v => v.status === 'available').length;
-            document.getElementById('availableVouchersCount').textContent = available;
-            document.getElementById('voucherCount').textContent = allVouchers.length;
-        }
-
-        // ==========================================
-        // CUSTOMER RENDERING
-        // ==========================================
-        function renderCustomers() {
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            const sevenDaysLater = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
-
-            let list = allCustomers;
-            // Apply month/year filter
-            if (filterMonth !== 'all' || filterYear !== 'all') {
-                list = allCustomers.filter(c => {
-                    const d = new Date(c.buy_date);
-                    if (filterMonth !== 'all' && d.getMonth() !== parseInt(filterMonth)) return false;
-                    if (filterYear !== 'all' && d.getFullYear() !== parseInt(filterYear)) return false;
-                    return true;
-                });
-            }
-            // Apply search
-            if (customerSearchQuery) {
-                list = list.filter(c => {
-                    const hay = `${c.full_name || ''} ${c.room_no || ''} ${c.mobile_number || ''} ${c.voucher_code || ''}`.toLowerCase();
-                    return hay.includes(customerSearchQuery);
-                });
-            }
-
-            const active = list.filter(c => new Date(c.expiry_date) >= today);
-            const expiring = active.filter(c => {
-                const exp = new Date(c.expiry_date);
-                return exp >= today && exp <= sevenDaysLater;
-            });
-            const notExpiring = active.filter(c => {
-                const exp = new Date(c.expiry_date);
-                return exp > sevenDaysLater;
-            });
-            const expired = list.filter(c => new Date(c.expiry_date) < today);
-
-            renderTable('activeCustomersTable', notExpiring);
-            renderTable('expiringCustomersTable', expiring, true);
-            renderTable('expiredCustomersTable', expired, false, true);
-        }
-
-        function renderTable(tableId, customers, showDaysLeft = false, isExpired = false) {
-            const tbody = document.getElementById(tableId);
-            const colSpan = showDaysLeft ? 9 : 8;
-            if (customers.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="${colSpan}" class="empty-state">No customers</td></tr>`;
-                return;
-            }
-
-            tbody.innerHTML = customers.map(c => {
-                const expiryDate = new Date(c.expiry_date);
-                const today = new Date();
-                const daysLeft = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
-                const statusClass = daysLeft <= 7 && daysLeft > 0 ? 'near-expired' : isExpired ? 'expired' : '';
-
-                let daysColumn = '';
-                if (showDaysLeft) {
-                    daysColumn = `<td><span class="status-badge status-expiring">${daysLeft} days</span></td>`;
-                }
-
-                return `
-                    <tr class="customer-row ${statusClass}">
-                        <td>${c.full_name}</td>
-                        <td>${c.room_no}</td>
-                        <td>${c.mobile_number}</td>
-                        <td><span class="voucher-code">${c.voucher_code || '-'}</span></td>
-                        <td>SAR ${Number(c.price || 0).toFixed(2)}</td>
-                        <td><span class="status-badge ${c.is_paid ? 'status-paid' : 'status-unpaid'}">${c.is_paid ? 'Paid' : 'Unpaid'}</span></td>
-                        <td>${new Date(c.expiry_date).toLocaleDateString()}</td>
-                        ${daysColumn}
-                        <td>
-                            <div class="action-buttons">
-                                <button class="btn-small btn-edit" onclick="editCustomer(${c.id})">Edit</button>
-                                <button class="btn-small btn-delete" onclick="deleteCustomer(${c.id})">Delete</button>
-                            </div>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-        }
-
-        // ==========================================
-        // VOUCHER RENDERING
-        // ==========================================
-        function renderVouchers() {
-            const tbody = document.getElementById('vouchersTable');
-            const voucherList = document.getElementById('voucherList');
-
-            if (allVouchers.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No vouchers available</td></tr>`;
-                voucherList.innerHTML = '<p class="empty-state">No vouchers yet</p>';
-                return;
-            }
-
-            tbody.innerHTML = allVouchers.map(v => {
-                const customer = allCustomers.find(c => c.voucher_code === v.voucher_code);
-                return `
-                    <tr>
-                        <td><span class="voucher-code">${v.voucher_code}</span></td>
-                        <td><span class="status-badge status-${v.status}">${v.status}</span></td>
-                        <td>${customer ? customer.full_name : '-'}</td>
-                        <td>${customer ? customer.room_no : '-'}</td>
-                        <td>${v.assigned_at ? new Date(v.assigned_at).toLocaleDateString() : '-'}</td>
-                        <td>
-                            ${v.status === 'available' ?
-                                `<button class="btn-small btn-assign" onclick="quickAssign('${v.voucher_code}')">Assign</button>` :
-                                '<span style="color: #999;">Assigned</span>'
-                            }
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-
-            const recent = allVouchers.slice(0, 20);
-            voucherList.innerHTML = recent.map(v => `
-                <div class="voucher-item">
-                    <span class="voucher-code">${v.voucher_code}</span>
-                    <span class="status-badge status-${v.status}">${v.status}</span>
-                </div>
-            `).join('');
-        }
-
-        function updateAvailableVoucherDropdown() {
-            const select = document.getElementById('assignVoucherCode');
-            const available = allVouchers.filter(v => v.status === 'available');
-            select.innerHTML = '<option value="">-- Choose Voucher --</option>' +
-                available.map(v => `<option value="${v.voucher_code}">${v.voucher_code}</option>`).join('');
-        }
-
-        function quickAssign(voucherCode) {
-            document.getElementById('assignVoucherCode').value = voucherCode;
-            openAssignVoucherModal();
-        }
-
-        // ==========================================
-        // EXPENSE RENDERING
-        // ==========================================
-        function renderExpenses() {
-            const tbody = document.getElementById('expensesTable');
-            let filtered = [...allExpenses];
-
-            const searchQuery = (document.getElementById('expenseSearch')?.value || '').trim().toLowerCase();
-            if (searchQuery) {
-                filtered = filtered.filter(e => {
-                    const hay = `${e.description || ''} ${e.category || ''} ${e.notes || ''} ${e.amount || ''}`.toLowerCase();
-                    return hay.includes(searchQuery);
-                });
-            }
-
-            const catFilter = document.getElementById('expenseCategoryFilter')?.value || '';
-            if (catFilter) filtered = filtered.filter(e => e.category === catFilter);
-
-            const dateFrom = document.getElementById('expenseDateFrom')?.value || '';
-            const dateTo = document.getElementById('expenseDateTo')?.value || '';
-            if (dateFrom) filtered = filtered.filter(e => e.expense_date >= dateFrom);
-            if (dateTo) filtered = filtered.filter(e => e.expense_date <= dateTo);
-
-            const filteredTotal = filtered.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
-
-            if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No expenses found</td></tr>`;
-                return;
-            }
-
-            tbody.innerHTML = filtered.map(e => {
-                const catClass = `cat-${(e.category || 'other').toLowerCase().replace(/[^a-z]/g, '')}`;
-                const formattedDate = new Date(e.expense_date).toLocaleDateString();
-                return `
-                    <tr>
-                        <td>${formattedDate}</td>
-                        <td><span class="category-badge ${catClass}">${e.category || 'Other'}</span></td>
-                        <td>${e.description || '-'}</td>
-                        <td style="font-weight:700; color:#d32f2f;">SAR ${Number(e.amount || 0).toFixed(2)}</td>
-                        <td style="max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${e.notes || ''}">${e.notes || '-'}</td>
-                        <td>
-                            <div class="action-buttons">
-                                <button class="btn-small btn-edit" onclick="editExpense(${e.id})">Edit</button>
-                                <button class="btn-small btn-delete" onclick="deleteExpense(${e.id})">Delete</button>
-                            </div>
-                        </td>
-                    </tr>
-                `;
-            }).join('') + `
-                <tr style="background:#f5f5f5; font-weight:800;">
-                    <td colspan="3" style="text-align:right; padding-right:20px;">Total (${filtered.length} expenses):</td>
-                    <td style="color:#d32f2f;">SAR ${filteredTotal.toFixed(2)}</td>
-                    <td colspan="2"></td>
-                </tr>
-            `;
-        }
-
-        function clearExpenseFilters() {
-            document.getElementById('expenseSearch').value = '';
-            document.getElementById('expenseCategoryFilter').value = '';
-            document.getElementById('expenseDateFrom').value = '';
-            document.getElementById('expenseDateTo').value = '';
-            renderExpenses();
-        }
-
-        // ==========================================
-        // TAB SWITCHING
-        // ==========================================
-        function switchTab(tab) {
-            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-            document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
-            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-
-            const tabMap = {
-                'active':    { content: 'activeTab',    nav: 'nav-active',    tabIndex: 0 },
-                'expiring':  { content: 'expiringTab',  nav: 'nav-expiring',  tabIndex: 1 },
-                'expired':   { content: 'expiredTab',   nav: 'nav-expired',   tabIndex: 2 },
-                'vouchers':  { content: 'vouchersTab',  nav: 'nav-vouchers',  tabIndex: 3 },
-                'expenses':  { content: 'expensesTab',  nav: 'nav-expenses',  tabIndex: 4 }
-            };
-
-            const map = tabMap[tab];
-            if (map) {
-                document.getElementById(map.content).classList.add('active');
-                const tabs = document.querySelectorAll('.tab');
-                if (tabs[map.tabIndex]) tabs[map.tabIndex].classList.add('active');
-                const nav = document.getElementById(map.nav);
-                if (nav) nav.classList.add('active');
-            }
-
-            if (tab === 'vouchers') loadVouchers();
-            if (tab === 'expenses') loadExpenses();
-        }
-
-        // ==========================================
-        // MODAL HELPERS
-        // ==========================================
-        function openVoucherModal() {
-            document.getElementById('voucherModal').classList.add('active');
-            loadVouchers();
-        }
-        function closeVoucherModal() { document.getElementById('voucherModal').classList.remove('active'); }
-
-        function openAssignVoucherModal() {
-            document.getElementById('assignVoucherCode').value = '';
-            document.getElementById('assignFullName').value = '';
-            document.getElementById('assignRoomNo').value = '';
-            document.getElementById('assignMobileNumber').value = '';
-            document.getElementById('assignPrice').value = '';
-            document.getElementById('assignBuyDate').value = '';
-            document.getElementById('assignValidityDays').value = '';
-            document.getElementById('assignPlanName').value = '';
-            document.getElementById('assignIsPaid').value = '1';
-            document.getElementById('assignNotes').value = '';
-            updateAvailableVoucherDropdown();
-            document.getElementById('assignVoucherModal').classList.add('active');
-        }
-        function closeAssignVoucherModal() { document.getElementById('assignVoucherModal').classList.remove('active'); }
-        function closeCustomerModal() { document.getElementById('customerModal').classList.remove('active'); }
-
-        function openAddExpenseModal() {
-            currentEditingExpenseId = null;
-            document.getElementById('expenseModalTitle').innerHTML = '&#128178; Add Expense';
-            document.getElementById('expenseCategory').value = '';
-            document.getElementById('expenseDescription').value = '';
-            document.getElementById('expenseAmount').value = '';
-            document.getElementById('expenseDate').value = new Date().toISOString().split('T')[0];
-            document.getElementById('expenseNotes').value = '';
-            document.getElementById('expenseModal').classList.add('active');
-        }
-        function closeExpenseModal() { document.getElementById('expenseModal').classList.remove('active'); }
-
-        function editExpense(id) {
-            const expense = allExpenses.find(e => e.id === id);
-            if (!expense) return;
-            currentEditingExpenseId = id;
-            document.getElementById('expenseModalTitle').innerHTML = '&#9998; Edit Expense';
-            document.getElementById('expenseCategory').value = expense.category || '';
-            document.getElementById('expenseDescription').value = expense.description || '';
-            document.getElementById('expenseAmount').value = expense.amount || '';
-            document.getElementById('expenseDate').value = expense.expense_date || '';
-            document.getElementById('expenseNotes').value = expense.notes || '';
-            document.getElementById('expenseModal').classList.add('active');
-        }
-
-        // ==========================================
-        // EXPENSE CRUD
-        // ==========================================
-        async function saveExpense() {
-            const category = document.getElementById('expenseCategory').value;
-            const description = document.getElementById('expenseDescription').value.trim();
-            const amount = parseFloat(document.getElementById('expenseAmount').value);
-            const expenseDate = document.getElementById('expenseDate').value;
-            const notes = document.getElementById('expenseNotes').value.trim();
-
-            if (!category || !description || !amount || amount <= 0 || !expenseDate) {
-                showAlert('Please fill all required fields (Category, Description, Amount > 0, Date).', 'error');
-                return;
-            }
-
-            const data = { category, description, amount, expense_date: expenseDate, notes };
-
-            try {
-                let response;
-                if (currentEditingExpenseId) {
-                    response = await fetch(`${SUPABASE_URL}/rest/v1/${EXPENSE_TABLE}?id=eq.${currentEditingExpenseId}`, {
-                        method: 'PATCH',
-                        headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${sbSession?.access_token || ''}`, 'Content-Type': 'application/json' },
-                        body: JSON.stringify(data)
-                    });
-                } else {
-                    response = await fetch(`${SUPABASE_URL}/rest/v1/${EXPENSE_TABLE}`, {
-                        method: 'POST',
-                        headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${sbSession?.access_token || ''}`, 'Content-Type': 'application/json' },
-                        body: JSON.stringify(data)
-                    });
-                }
-
-                if (response.ok) {
-                    closeExpenseModal();
-                    loadExpenses();
-                    loadDashboardStats();
-                    showAlert(`Expense ${currentEditingExpenseId ? 'updated' : 'added'} successfully! SAR ${amount.toFixed(2)}`, 'success');
-                } else {
-                    const error = await response.text();
-                    showAlert('Error saving expense: ' + error, 'error');
-                }
-            } catch (error) { showAlert('Error: ' + error.message, 'error'); }
-        }
-
-        async function deleteExpense(id) {
-            if (!confirm('Are you sure you want to delete this expense?')) return;
-            try {
-                const response = await fetch(`${SUPABASE_URL}/rest/v1/${EXPENSE_TABLE}?id=eq.${id}`, {
-                    method: 'DELETE',
-                    headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${sbSession?.access_token || ''}` }
-                });
-                if (response.ok) {
-                    loadExpenses();
-                    loadDashboardStats();
-                    showAlert('Expense deleted successfully!', 'success');
-                } else { showAlert('Error deleting expense', 'error'); }
-            } catch (error) { showAlert('Error: ' + error.message, 'error'); }
-        }
-
-        // ==========================================
-        // EXPORT EXPENSES CSV
-        // ==========================================
-        function exportExpensesCSV() {
-            if (allExpenses.length === 0) { showAlert('No expenses to export.', 'error'); return; }
-            let csv = 'Date,Category,Description,Amount (SAR),Notes\n';
-            allExpenses.forEach(e => {
-                const date = e.expense_date || '';
-                const cat = `"${(e.category || '').replace(/"/g, '""')}"`;
-                const desc = `"${(e.description || '').replace(/"/g, '""')}"`;
-                const amt = Number(e.amount || 0).toFixed(2);
-                const note = `"${(e.notes || '').replace(/"/g, '""')}"`;
-                csv += `${date},${cat},${desc},${amt},${note}\n`;
-            });
-            const total = allExpenses.reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
-            csv += `\n,,,,Total:,${total.toFixed(2)}\n`;
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `skybird_expenses_${new Date().toISOString().split('T')[0]}.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showAlert('Expenses exported as CSV!', 'success');
-        }
-
-        // ==========================================
-        // VOUCHER FILE UPLOAD
-        // ==========================================
-        function handleVoucherFileUpload(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const data = new Uint8Array(e.target.result);
-                    const workbook = XLSX.read(data, { type: 'array' });
-                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-                    const jsonData = XLSX.utils.sheet_to_json(firstSheet);
-                    const codes = [];
-                    jsonData.forEach(row => {
-                        const values = Object.values(row);
-                        for (const val of values) {
-                            const strVal = String(val).trim();
-                            if (/^\d{8}$/.test(strVal)) codes.push(strVal);
-                        }
-                    });
-                    const uniqueCodes = [...new Set(codes)];
-                    if (uniqueCodes.length === 0) {
-                        document.getElementById('voucherUploadResult').innerHTML =
-                            '<span style="color: #d32f2f;">&#10060; No valid 8-digit voucher codes found.</span>';
-                        return;
-                    }
-                    document.getElementById('voucherUploadResult').innerHTML =
-                        `<span style="color: #17a2b8;">&#9203; Found ${uniqueCodes.length} voucher codes, uploading...</span>`;
-                    uploadVouchers(uniqueCodes);
-                } catch (err) {
-                    document.getElementById('voucherUploadResult').innerHTML =
-                        '<span style="color: #d32f2f;">&#10060; Error reading file: ' + err.message + '</span>';
-                }
-            };
-            reader.readAsArrayBuffer(file);
-        }
-
-        async function uploadVouchers(codes) {
-            let successCount = 0, duplicateCount = 0;
-            for (const code of codes) {
-                try {
-                    const response = await fetch(`${SUPABASE_URL}/rest/v1/${VOUCHER_TABLE}`, {
-                        method: 'POST',
-                        headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${sbSession?.access_token || ''}`, 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ voucher_code: code, status: 'available' })
-                    });
-                    if (response.ok) successCount++; else duplicateCount++;
-                } catch (error) { duplicateCount++; }
-            }
-            document.getElementById('voucherUploadResult').innerHTML =
-                `<span style="color: #28a745;">&#9989; Uploaded: ${successCount} vouchers</span>` +
-                (duplicateCount > 0 ? `<br><span style="color: #FF9800;">&#9888;&#65039; Skipped ${duplicateCount} duplicates</span>` : '');
-            loadVouchers();
-        }
-
-        async function generateVouchers() {
-            const quantity = parseInt(document.getElementById('voucherQuantity').value) || 10;
-            const codes = [];
-            const usedCodes = new Set(allVouchers.map(v => v.voucher_code));
-            while (codes.length < quantity) {
-                const code = Math.floor(10000000 + Math.random() * 90000000).toString();
-                if (!usedCodes.has(code) && !codes.includes(code)) { codes.push(code); usedCodes.add(code); }
-            }
-            document.getElementById('voucherGenerateResult').innerHTML =
-                `<span style="color: #17a2b8;">&#9203; Generating ${quantity} vouchers...</span>`;
-            await uploadVouchers(codes);
-            document.getElementById('voucherGenerateResult').innerHTML =
-                `<span style="color: #28a745;">&#9989; Generated ${quantity} vouchers successfully!</span>`;
-        }
-
-        // ==========================================
-        // ASSIGN VOUCHER
-        // ==========================================
-        async function assignVoucherToCustomer() {
-            const voucherCode = document.getElementById('assignVoucherCode').value;
-            const fullName = document.getElementById('assignFullName').value.trim();
-            const roomNo = document.getElementById('assignRoomNo').value.trim();
-            const mobileNumber = document.getElementById('assignMobileNumber').value.trim();
-            const price = parseFloat(document.getElementById('assignPrice').value) || 0;
-            const buyDate = document.getElementById('assignBuyDate').value;
-            const validityDays = parseInt(document.getElementById('assignValidityDays').value);
-            const planName = document.getElementById('assignPlanName').value.trim();
-            const isPaid = parseInt(document.getElementById('assignIsPaid').value);
-            const notes = document.getElementById('assignNotes').value.trim();
-
-            if (!voucherCode || !fullName || !roomNo || !mobileNumber || !buyDate || !validityDays) {
-                alert('Please fill all required fields'); return;
-            }
-
-            const buyDateObj = new Date(buyDate);
-            const expiryDate = new Date(buyDateObj.getTime() + validityDays * 24 * 60 * 60 * 1000);
-            const expiryDateStr = expiryDate.toISOString().split('T')[0];
-
-            try {
-                const customerResponse = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE_NAME}`, {
-                    method: 'POST',
-                    headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${sbSession?.access_token || ''}`, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        full_name: fullName, room_no: roomNo, mobile_number: mobileNumber,
-                        voucher_code: voucherCode, price: price, buy_date: buyDate,
-                        expiry_date: expiryDateStr, validity_days: validityDays,
-                        plan_name: planName, is_paid: isPaid, notes: notes
-                    })
-                });
-
-                if (!customerResponse.ok) throw new Error('Failed to create customer');
-
-                await fetch(`${SUPABASE_URL}/rest/v1/${VOUCHER_TABLE}?voucher_code=eq.${voucherCode}`, {
-                    method: 'PATCH',
-                    headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${sbSession?.access_token || ''}`, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ status: 'assigned', assigned_at: new Date().toISOString() })
-                });
-
-                closeAssignVoucherModal();
-                loadCustomers();
-                loadVouchers();
-                loadDashboardStats();
-                showAlert(`Voucher ${voucherCode} assigned to ${fullName} successfully!`, 'success');
-            } catch (error) { showAlert('Error: ' + error.message, 'error'); }
-        }
-
-        // ==========================================
-        // CUSTOMER CRUD
-        // ==========================================
-        function openAddCustomerModal() {
-            currentEditingId = null;
-            document.getElementById('modalTitle').textContent = 'Add Customer';
-            document.getElementById('fullName').value = '';
-            document.getElementById('roomNo').value = '';
-            document.getElementById('mobileNumber').value = '';
-            document.getElementById('voucherCode').value = '';
-            document.getElementById('price').value = '';
-            document.getElementById('buyDate').value = '';
-            document.getElementById('validityDays').value = '';
-            document.getElementById('planName').value = '';
-            document.getElementById('isPaid').value = '1';
-            document.getElementById('notes').value = '';
-            document.getElementById('customerModal').classList.add('active');
-        }
-
-        function editCustomer(id) {
-            const customer = allCustomers.find(c => c.id === id);
-            if (!customer) return;
-            currentEditingId = id;
-            document.getElementById('modalTitle').textContent = 'Edit Customer';
-            document.getElementById('fullName').value = customer.full_name;
-            document.getElementById('roomNo').value = customer.room_no;
-            document.getElementById('mobileNumber').value = customer.mobile_number;
-            document.getElementById('voucherCode').value = customer.voucher_code;
-            document.getElementById('price').value = customer.price;
-            document.getElementById('buyDate').value = customer.buy_date;
-            document.getElementById('validityDays').value = customer.validity_days;
-            document.getElementById('planName').value = customer.plan_name || '';
-            document.getElementById('isPaid').value = customer.is_paid;
-            document.getElementById('notes').value = customer.notes || '';
-            document.getElementById('customerModal').classList.add('active');
-        }
-
-        async function saveCustomer() {
-            const fullName = document.getElementById('fullName').value.trim();
-            const roomNo = document.getElementById('roomNo').value.trim();
-            const voucherCode = document.getElementById('voucherCode').value.trim();
-            const buyDateVal = document.getElementById('buyDate').value;
-            const isPaidVal = document.getElementById('isPaid').value;
-
-            if (!fullName || !roomNo || !voucherCode || !buyDateVal || isPaidVal === '') {
-                showAlert('Please fill the required fields: Name, Room, Voucher, Date, Paid/Unpaid.', 'error'); return;
-            }
-            if (!/^\d{8}$/.test(voucherCode)) {
-                showAlert('Voucher code must be exactly 8 digits (e.g., 12345678)', 'error'); return;
-            }
-
-            const data = {
-                full_name: document.getElementById('fullName').value,
-                room_no: document.getElementById('roomNo').value,
-                mobile_number: (document.getElementById('mobileNumber').value || '0').trim(),
-                voucher_code: voucherCode,
-                price: parseFloat(document.getElementById('price').value),
-                buy_date: document.getElementById('buyDate').value,
-                validity_days: parseInt(document.getElementById('validityDays').value),
-                plan_name: document.getElementById('planName').value,
-                is_paid: parseInt(document.getElementById('isPaid').value),
-                notes: document.getElementById('notes').value
-            };
-
-            const buyDate = new Date(data.buy_date);
-            const expiryDate = new Date(buyDate.getTime() + data.validity_days * 24 * 60 * 60 * 1000);
-            data.expiry_date = expiryDate.toISOString().split('T')[0];
-
-            try {
-                let response;
-                if (currentEditingId) {
-                    response = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE_NAME}?id=eq.${currentEditingId}`, {
-                        method: 'PATCH',
-                        headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${sbSession?.access_token || ''}`, 'Content-Type': 'application/json' },
-                        body: JSON.stringify(data)
-                    });
-                } else {
-                    response = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE_NAME}`, {
-                        method: 'POST',
-                        headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${sbSession?.access_token || ''}`, 'Content-Type': 'application/json' },
-                        body: JSON.stringify(data)
-                    });
-                }
-
-                if (response.ok) {
-                    closeCustomerModal();
-                    loadCustomers();
-                    loadDashboardStats();
-                    showAlert('Customer saved successfully!', 'success');
-                } else {
-                    const error = await response.text();
-                    showAlert('Error saving customer: ' + error, 'error');
-                }
-            } catch (error) { showAlert('Error: ' + error.message, 'error'); }
-        }
-
-        async function deleteCustomer(id) {
-            if (!confirm('Are you sure you want to delete this customer?')) return;
-            try {
-                const response = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE_NAME}?id=eq.${id}`, {
-                    method: 'DELETE',
-                    headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${sbSession?.access_token || ''}` }
-                });
-                if (response.ok) {
-                    loadCustomers();
-                    loadDashboardStats();
-                    showAlert('Customer deleted successfully!', 'success');
-                }
-            } catch (error) { showAlert('Error deleting customer', 'error'); }
-        }
-
-        // ==========================================
-        // ADMIN PANEL
-        // ==========================================
-        function openAdminPanel() {
-            document.getElementById('adminModal').classList.add('active');
-            switchAdminTab('agents');
-            loadAgents();
-        }
-        function closeAdminPanel() { document.getElementById('adminModal').classList.remove('active'); }
-
-        function switchAdminTab(tab) {
-            document.getElementById('agentsTab').style.display = tab === 'agents' ? 'block' : 'none';
-            document.getElementById('passwordTab').style.display = tab === 'password' ? 'block' : 'none';
-        }
-
-        function loadAgents() {
-            const agents = JSON.parse(localStorage.getItem('agents') || '[]');
-            document.getElementById('agentsList').innerHTML = agents.map((agent, idx) => `
-                <div style="background: #f5f5f5; padding: 10px; border-radius: 6px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;">
-                    <div><strong>${agent.name}</strong><br><small>${agent.email}</small></div>
-                    <button class="btn-small btn-delete" onclick="deleteAgent(${idx})">Delete</button>
-                </div>
-            `).join('');
-        }
-
-        function addAgent() {
-            const name = document.getElementById('newAgentName').value;
-            const email = document.getElementById('newAgentEmail').value;
-            if (!name || !email) { alert('Please fill in all fields'); return; }
-            const agents = JSON.parse(localStorage.getItem('agents') || '[]');
-            agents.push({ name, email });
-            localStorage.setItem('agents', JSON.stringify(agents));
-            document.getElementById('newAgentName').value = '';
-            document.getElementById('newAgentEmail').value = '';
-            loadAgents();
-            showAlert('Agent added successfully!', 'success');
-        }
-
-        function deleteAgent(idx) {
-            const agents = JSON.parse(localStorage.getItem('agents') || '[]');
-            agents.splice(idx, 1);
-            localStorage.setItem('agents', JSON.stringify(agents));
-            loadAgents();
-        }
-
-        function changePassword() {
-            const current = document.getElementById('currentPassword').value;
-            const newPass = document.getElementById('newPassword').value;
-            const confirm = document.getElementById('confirmPassword').value;
-            if (current !== 'admin123') { showAlert('Current password is incorrect', 'error'); return; }
-            if (newPass !== confirm) { showAlert('Passwords do not match', 'error'); return; }
-            if (newPass.length < 6) { showAlert('Password must be at least 6 characters', 'error'); return; }
-            localStorage.setItem('adminPassword', newPass);
-            document.getElementById('currentPassword').value = '';
-            document.getElementById('newPassword').value = '';
-            document.getElementById('confirmPassword').value = '';
-            showAlert('Password changed successfully!', 'success');
-        }
-
-        // ==========================================
-        // ALERTS
-        // ==========================================
-        function showAlert(message, type) {
-            const alertBox = document.getElementById('alertBox');
-            alertBox.textContent = message;
-            alertBox.className = `alert show alert-${type}`;
-            setTimeout(() => alertBox.classList.remove('show'), 5000);
-        }
-    </script>
+    <div class="field"><label for="cNotes">Notes</label><textarea id="cNotes" rows="2" placeholder="Optional"></textarea></div>
+    <div class="hintline" id="cExpiryHint">Expiry is calculated from the purchase date.</div>
+  </div>
+  <footer><button class="btn primary" id="saveCustomer">Save customer</button><button class="btn ghost" data-close>Cancel</button></footer>
+</div></div>
+
+<div class="modal" id="mRenew"><div class="sheet">
+  <header><h3>Renew subscription</h3><button class="x" data-close>&times;</button></header>
+  <div class="body">
+    <div class="hintline" id="renewWho"></div>
+    <div class="grid2">
+      <div class="field"><label for="rStart">New start date</label><input id="rStart" type="date"></div>
+      <div class="field"><label for="rDays">Validity</label><select id="rDays">
+        <option value="7">7 days</option><option value="15">15 days</option><option value="30" selected>30 days</option>
+        <option value="60">60 days</option><option value="90">90 days</option><option value="180">180 days</option><option value="365">365 days</option>
+      </select></div>
+      <div class="field"><label for="rPrice">Price</label><input id="rPrice" type="number" step="0.01" min="0"></div>
+      <div class="field"><label for="rPaid">Payment</label><select id="rPaid"><option value="1">Paid</option><option value="0">Unpaid</option></select></div>
+      <div class="field"><label for="rVoucher">Voucher code</label><input id="rVoucher" maxlength="8" inputmode="numeric"></div>
+      <div class="field"><label for="rVoucherPick">Or take an available one</label><select id="rVoucherPick"><option value="">Keep current</option></select></div>
+    </div>
+    <div class="hintline" id="rHint"></div>
+  </div>
+  <footer><button class="btn primary" id="saveRenew">Renew</button><button class="btn ghost" data-close>Cancel</button></footer>
+</div></div>
+
+<div class="modal" id="mVouchers"><div class="sheet wide">
+  <header><h3>Add vouchers</h3><button class="x" data-close>&times;</button></header>
+  <div class="body">
+    <h2 style="font-size:14px;margin-bottom:8px">From a spreadsheet</h2>
+    <div class="drop" id="drop">
+      <input type="file" id="voucherFile" accept=".xlsx,.xls,.csv">
+      <strong>Choose an Excel or CSV file</strong>
+      <div class="dim" style="margin-top:6px;font-size:12.5px">Every 8-digit number in the sheet is imported. Duplicates are skipped.</div>
+    </div>
+    <div id="importMsg" style="margin-top:10px;font-size:13px"></div>
+    <hr style="border:none;border-top:1px solid var(--border);margin:18px 0">
+    <h2 style="font-size:14px;margin-bottom:8px">Paste codes</h2>
+    <div class="field"><textarea id="pasteCodes" rows="3" placeholder="12345678, 87654321 …"></textarea></div>
+    <button class="btn ghost" id="btnPasteCodes">Add pasted codes</button>
+    <hr style="border:none;border-top:1px solid var(--border);margin:18px 0">
+    <h2 style="font-size:14px;margin-bottom:8px">Generate random codes</h2>
+    <div class="grid2">
+      <div class="field"><label for="genQty">How many</label><input id="genQty" type="number" value="10" min="1" max="500"></div>
+      <div class="field" style="display:flex;align-items:flex-end"><button class="btn ok" id="btnGenerate" style="width:100%">Generate</button></div>
+    </div>
+    <div id="genMsg" style="font-size:13px"></div>
+  </div>
+  <footer><button class="btn ghost" data-close>Close</button></footer>
+</div></div>
+
+<div class="modal" id="mExpense"><div class="sheet">
+  <header><h3 id="mExpenseTitle">Add expense</h3><button class="x" data-close>&times;</button></header>
+  <div class="body">
+    <div class="grid2">
+      <div class="field"><label for="eCat">Category</label><select id="eCat"></select></div>
+      <div class="field"><label for="eDate">Date</label><input id="eDate" type="date"></div>
+      <div class="field"><label for="eDesc">Description</label><input id="eDesc" placeholder="e.g. Monthly ISP bill"></div>
+      <div class="field"><label for="eAmount">Amount</label><input id="eAmount" type="number" step="0.01" min="0" placeholder="0.00"></div>
+    </div>
+    <div class="field"><label for="eNotes">Notes</label><textarea id="eNotes" rows="2" placeholder="Optional"></textarea></div>
+  </div>
+  <footer><button class="btn warn" id="saveExpense">Save expense</button><button class="btn ghost" data-close>Cancel</button></footer>
+</div></div>
+
+<div class="modal" id="mConfirm"><div class="sheet" style="max-width:420px">
+  <header><h3 id="confirmTitle">Are you sure?</h3></header>
+  <div class="body"><p id="confirmText" style="font-size:14px;line-height:1.55"></p></div>
+  <footer><button class="btn bad" id="confirmYes">Yes, do it</button><button class="btn ghost" id="confirmNo">Cancel</button></footer>
+</div></div>
+
+<div id="toasts"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+/* =========================================================
+   Skybird WiFi Billing — same Supabase project and tables
+   ========================================================= */
+const SUPABASE_URL = 'https://nayxxilobsifspqmzsre.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5heXh4aWxvYnNpZnNwcW16c3JlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU0MDAwNDQsImV4cCI6MjA5MDk3NjA0NH0.49lbgMZJiEwnsDsO98d5htlRLddVoq4H3DYCGpDR2pI';
+const T_CUST = 'billing_customers', T_VOUCH = 'vouchers', T_EXP = 'expenses';
+const CATEGORIES = ['Internet','Electricity','Rent','Maintenance','Equipment','Salary','Other'];
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let session = null;
+
+const S = {
+  customers: [], vouchers: [], expenses: [],
+  view: 'dashboard', q: '',
+  month: 'all', year: 'all',
+  status: 'all', pay: 'all', plan: 'all', voucherFilter: 'all',
+  cat: 'all', from: '', to: '',
+  sort: { key: 'expiry_date', dir: 'asc' },
+  esort: { key: 'expense_date', dir: 'desc' },
+  limit: 30,
+  selected: new Set(),
+  editCustomer: null, editExpense: null, renewId: null
+};
+
+const DEFAULTS = { theme:'dark', currency:'SAR', threshold:7, dial:'966',
+  template:'Hello {name}, your Skybird WiFi plan for room {room} ends on {expiry} ({days} days left). Reply here to renew.' };
+let CFG = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('skybird_cfg') || '{}') };
+
+/* ---------- small helpers ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => Number.parseFloat(v) || 0;
+const money = v => `${CFG.currency} ${num(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+const todayISO = () => new Date().toISOString().slice(0,10);
+function parseDate(s){ if(!s) return null; const d = new Date(String(s).slice(0,10)+'T00:00:00'); return isNaN(d)?null:d; }
+function fmtDate(s){ const d = parseDate(s); return d ? d.toLocaleDateString(undefined,{day:'2-digit',month:'short',year:'numeric'}) : '—'; }
+function addDays(iso, n){ const d = parseDate(iso) || new Date(); d.setDate(d.getDate()+Number(n||0)); return d.toISOString().slice(0,10); }
+function daysLeft(c){
+  const e = parseDate(c.expiry_date); if(!e) return 0;
+  const t = new Date(); t.setHours(0,0,0,0);
+  return Math.round((e - t)/86400000);
+}
+function statusOf(c){ const d = daysLeft(c); return d < 0 ? 'expired' : d <= Number(CFG.threshold) ? 'expiring' : 'active'; }
+function isPaid(c){ return Number(c.is_paid) === 1 || c.is_paid === true; }
+
+function toast(msg, kind='info'){
+  const el = document.createElement('div');
+  el.className = 'toast ' + (kind === 'error' ? 'bad' : kind);
+  el.textContent = msg;
+  $('#toasts').appendChild(el);
+  setTimeout(() => el.remove(), 4200);
+}
+function confirmAsk(text, title='Are you sure?'){
+  return new Promise(res => {
+    $('#confirmTitle').textContent = title;
+    $('#confirmText').textContent = text;
+    openModal('mConfirm');
+    const yes = () => { cleanup(); closeModal('mConfirm'); res(true); };
+    const no  = () => { cleanup(); closeModal('mConfirm'); res(false); };
+    function cleanup(){ $('#confirmYes').removeEventListener('click',yes); $('#confirmNo').removeEventListener('click',no); }
+    $('#confirmYes').addEventListener('click',yes); $('#confirmNo').addEventListener('click',no);
+  });
+}
+function openModal(id){ $('#'+id).classList.add('on'); }
+function closeModal(id){ $('#'+id).classList.remove('on'); }
+document.addEventListener('click', e => {
+  if (e.target.matches('[data-close]')) closeModal(e.target.closest('.modal').id);
+  if (e.target.classList.contains('modal')) e.target.classList.remove('on');
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') $$('.modal.on').forEach(m => m.classList.remove('on'));
+  const typing = /input|textarea|select/i.test(document.activeElement?.tagName || '');
+  if (e.key === '/' && !typing) { e.preventDefault(); $('#globalSearch').focus(); }
+});
+
+/* ---------- REST helper ---------- */
+async function api(path, opts = {}) {
+  const headers = {
+    apikey: SUPABASE_KEY,
+    Authorization: `Bearer ${session?.access_token || SUPABASE_KEY}`,
+    'Content-Type': 'application/json',
+    ...(opts.headers || {})
+  };
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { ...opts, headers });
+  const text = await r.text();
+  if (!r.ok) throw new Error(text || `Request failed (${r.status})`);
+  return text ? JSON.parse(text) : null;
+}
+const insert = (t, body, prefer='return=representation') =>
+  api(t, { method:'POST', headers:{ Prefer: prefer }, body: JSON.stringify(body) });
+const update = (t, filter, body) =>
+  api(`${t}?${filter}`, { method:'PATCH', headers:{ Prefer:'return=representation' }, body: JSON.stringify(body) });
+const remove = (t, filter) => api(`${t}?${filter}`, { method:'DELETE' });
+
+/* ---------- auth ---------- */
+async function boot(){
+  applyTheme();
+  const { data } = await sb.auth.getSession();
+  session = data?.session || null;
+  if (session) startApp(); else $('#loginView').style.display = 'flex';
+}
+async function login(){
+  const email = $('#loginEmail').value.trim(), password = $('#loginPass').value;
+  if (!email || !password) { $('#loginMsg').textContent = 'Enter your email and password.'; return; }
+  $('#loginBtn').disabled = true; $('#loginBtn').textContent = 'Signing in…';
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  $('#loginBtn').disabled = false; $('#loginBtn').textContent = 'Sign in';
+  if (error) { $('#loginMsg').textContent = error.message; return; }
+  session = data.session; $('#loginMsg').textContent = ''; startApp();
+}
+function startApp(){
+  $('#loginView').style.display = 'none';
+  $('#appView').style.display = 'flex';
+  $('#whoami').textContent = session?.user?.email || '';
+  buildStaticUI();
+  loadAll();
+}
+async function logout(){ await sb.auth.signOut(); location.reload(); }
+
+/* ---------- data ---------- */
+async function loadAll(){
+  try {
+    const [c, v, e] = await Promise.all([
+      api(`${T_CUST}?select=*&order=expiry_date.asc`),
+      api(`${T_VOUCH}?select=*&order=created_at.desc`),
+      api(`${T_EXP}?select=*&order=expense_date.desc`)
+    ]);
+    S.customers = c || []; S.vouchers = v || []; S.expenses = e || [];
+    refreshFilters();
+    renderAll();
+  } catch (err) { toast('Could not load data: ' + err.message, 'error'); }
+}
+
+/* ---------- filtering ---------- */
+function inPeriod(iso){
+  if (S.month === 'all' && S.year === 'all') return true;
+  const d = parseDate(iso); if (!d) return false;
+  if (S.month !== 'all' && d.getMonth() !== Number(S.month)) return false;
+  if (S.year !== 'all' && d.getFullYear() !== Number(S.year)) return false;
+  return true;
+}
+function periodCustomers(){ return S.customers.filter(c => inPeriod(c.buy_date)); }
+function periodExpenses(){ return S.expenses.filter(x => inPeriod(x.expense_date)); }
+
+function visibleCustomers(){
+  let list = periodCustomers();
+  if (S.status !== 'all') list = list.filter(c => statusOf(c) === S.status);
+  if (S.pay !== 'all') list = list.filter(c => isPaid(c) === (S.pay === 'paid'));
+  if (S.plan !== 'all') list = list.filter(c => (c.plan_name || '—') === S.plan);
+  if (S.q) {
+    const q = S.q.toLowerCase();
+    list = list.filter(c => `${c.full_name||''} ${c.room_no||''} ${c.mobile_number||''} ${c.voucher_code||''} ${c.plan_name||''} ${c.notes||''}`.toLowerCase().includes(q));
+  }
+  const { key, dir } = S.sort, m = dir === 'asc' ? 1 : -1;
+  return list.sort((a,b) => {
+    let x = a[key], y = b[key];
+    if (key === 'price') { x = num(x); y = num(y); }
+    else { x = String(x ?? '').toLowerCase(); y = String(y ?? '').toLowerCase(); }
+    return x < y ? -m : x > y ? m : 0;
+  });
+}
+function visibleExpenses(){
+  let list = periodExpenses();
+  if (S.cat !== 'all') list = list.filter(e => (e.category || 'Other') === S.cat);
+  if (S.from) list = list.filter(e => String(e.expense_date) >= S.from);
+  if (S.to) list = list.filter(e => String(e.expense_date) <= S.to);
+  if (S.q) {
+    const q = S.q.toLowerCase();
+    list = list.filter(e => `${e.description||''} ${e.category||''} ${e.notes||''} ${e.amount||''}`.toLowerCase().includes(q));
+  }
+  const { key, dir } = S.esort, m = dir === 'asc' ? 1 : -1;
+  return list.sort((a,b) => {
+    let x = a[key], y = b[key];
+    if (key === 'amount') { x = num(x); y = num(y); } else { x = String(x ?? ''); y = String(y ?? ''); }
+    return x < y ? -m : x > y ? m : 0;
+  });
+}
+function visibleVouchers(){
+  let list = [...S.vouchers];
+  if (S.voucherFilter !== 'all') list = list.filter(v => (v.status || 'available') === S.voucherFilter);
+  if (S.q) {
+    const q = S.q.toLowerCase();
+    list = list.filter(v => {
+      const c = S.customers.find(c => c.voucher_code === v.voucher_code);
+      return `${v.voucher_code} ${v.status||''} ${c?.full_name||''} ${c?.room_no||''}`.toLowerCase().includes(q);
+    });
+  }
+  return list;
+}
+
+/* ---------- money maths ---------- */
+function totals(){
+  const cs = periodCustomers(), ex = periodExpenses();
+  const sales = cs.reduce((s,c) => s + num(c.price), 0);
+  const collected = cs.filter(isPaid).reduce((s,c) => s + num(c.price), 0);
+  const outstanding = sales - collected;
+  const spend = ex.reduce((s,e) => s + num(e.amount), 0);
+  const activePaid = cs.filter(c => isPaid(c) && statusOf(c) !== 'expired').reduce((s,c) => s + num(c.price), 0);
+  return {
+    sales, collected, outstanding, spend,
+    net: collected - spend,
+    profit: activePaid - spend,
+    count: cs.length,
+    active: cs.filter(c => statusOf(c) === 'active').length,
+    expiring: cs.filter(c => statusOf(c) === 'expiring').length,
+    expired: cs.filter(c => statusOf(c) === 'expired').length,
+    availVouchers: S.vouchers.filter(v => (v.status||'available') === 'available').length
+  };
+}
+
+/* ---------- rendering ---------- */
+function renderAll(){
+  renderCounts(); renderDashboard(); renderCustomers(); renderVouchers(); renderExpenses(); renderReports();
+}
+function renderCounts(){
+  const t = totals();
+  $('#cntCustomers').textContent = t.count;
+  $('#cntExpiring').textContent = t.expiring;
+  $('#cntExpired').textContent = t.expired;
+  $('#cntVouchers').textContent = t.availVouchers;
+  $('#cntExpenses').textContent = periodExpenses().length;
+  $('#periodLabel').textContent = periodText();
+  $('#catPeriod').textContent = periodText();
+}
+function periodText(){
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  if (S.month === 'all' && S.year === 'all') return 'All time';
+  if (S.month === 'all') return S.year;
+  if (S.year === 'all') return months[Number(S.month)] + ', every year';
+  return `${months[Number(S.month)]} ${S.year}`;
+}
+
+function kpi(label, value, note, cls=''){
+  return `<div class="kpi ${cls}"><div class="k-label">${esc(label)}</div><div class="k-value">${value}</div><div class="k-note">${esc(note)}</div></div>`;
+}
+function renderDashboard(){
+  const t = totals();
+  $('#kpis').innerHTML = [
+    kpi('Customers', t.count, `${t.active} active · ${t.expiring} expiring`),
+    kpi('Expiring soon', t.expiring, `Within ${CFG.threshold} days`, 'warn'),
+    kpi('Expired', t.expired, 'Plan has ended', 'bad'),
+    kpi('Sales', money(t.sales), 'Every subscription in this period'),
+    kpi('Collected', money(t.collected), 'Marked as paid', 'ok'),
+    kpi('Outstanding', money(t.outstanding), 'Still to collect', 'warn'),
+    kpi('Expenses', money(t.spend), 'Recorded in this period', 'bad'),
+    kpi('Collected − expenses', `<span class="${t.net>=0?'pos':'neg'}">${money(t.net)}</span>`, 'Cash position', 'violet'),
+    kpi('Profit', `<span class="${t.profit>=0?'pos':'neg'}">${money(t.profit)}</span>`, 'Paid and still active, less expenses', 'violet'),
+    kpi('Vouchers ready', t.availVouchers, 'Unassigned codes', 'info')
+  ].join('');
+
+  // 6-month bars
+  const now = new Date(), keys = [];
+  for (let i = 5; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth()-i, 1); keys.push(d); }
+  const rows = keys.map(d => {
+    const m = d.getMonth(), y = d.getFullYear();
+    const inc = S.customers.filter(c => isPaid(c) && sameMonth(c.buy_date,m,y)).reduce((s,c)=>s+num(c.price),0);
+    const out = S.expenses.filter(e => sameMonth(e.expense_date,m,y)).reduce((s,e)=>s+num(e.amount),0);
+    return { label: d.toLocaleDateString(undefined,{month:'short'}), inc, out };
+  });
+  const max = Math.max(1, ...rows.map(r => Math.max(r.inc, r.out)));
+  $('#barChart').innerHTML = rows.map(r => `
+    <div class="bar-col">
+      <div class="bar-pair">
+        <div class="bar" style="height:${Math.max(3,(r.inc/max)*130)}px" title="Collected ${money(r.inc)}"></div>
+        <div class="bar exp" style="height:${Math.max(3,(r.out/max)*130)}px" title="Expenses ${money(r.out)}"></div>
+      </div>
+      <div class="bar-lbl">${esc(r.label)}</div>
+    </div>`).join('');
+
+  // attention list: expiring soonest + unpaid
+  const attention = periodCustomers()
+    .filter(c => statusOf(c) !== 'active' || !isPaid(c))
+    .sort((a,b) => daysLeft(a) - daysLeft(b)).slice(0, 8);
+  $('#attentionBody').innerHTML = attention.length ? attention.map(c => `
+    <tr>
+      <td class="name-cell">${esc(c.full_name)}</td>
+      <td>${esc(c.room_no)}</td>
+      <td>${statusTag(c)} ${isPaid(c)?'':'<span class="tag t-unpaid">Unpaid</span>'}</td>
+      <td><button class="icon-btn" data-wa="${c.id}">Remind</button></td>
+    </tr>`).join('')
+    : `<tr><td colspan="4" class="empty"><strong>Nothing needs chasing</strong>Everyone is paid and inside their plan.</td></tr>`;
+
+  const recent = [...periodCustomers()].sort((a,b) => String(b.buy_date).localeCompare(String(a.buy_date))).slice(0,8);
+  $('#recentBody').innerHTML = recent.length ? recent.map(c => `
+    <tr>
+      <td class="name-cell">${esc(c.full_name)}</td><td>${esc(c.room_no)}</td>
+      <td><span class="mono">${esc(c.voucher_code||'—')}</span></td>
+      <td>${money(c.price)}</td>
+      <td><span class="tag ${isPaid(c)?'t-paid':'t-unpaid'}">${isPaid(c)?'Paid':'Unpaid'}</span></td>
+      <td class="dim">${fmtDate(c.buy_date)}</td><td class="dim">${fmtDate(c.expiry_date)}</td>
+    </tr>`).join('')
+    : `<tr><td colspan="7" class="empty"><strong>No customers in this period</strong>Add one, or widen the date filter.</td></tr>`;
+}
+function sameMonth(iso, m, y){ const d = parseDate(iso); return d && d.getMonth() === m && d.getFullYear() === y; }
+function statusTag(c){
+  const s = statusOf(c), d = daysLeft(c);
+  if (s === 'expired') return `<span class="tag t-expired">Expired ${Math.abs(d)}d ago</span>`;
+  if (s === 'expiring') return `<span class="tag t-expiring">${d === 0 ? 'Ends today' : d + 'd left'}</span>`;
+  return `<span class="tag t-active">${d}d left</span>`;
+}
+
+function renderCustomers(){
+  const all = visibleCustomers(), list = all.slice(0, S.limit), body = $('#customerBody');
+  if (!all.length) {
+    body.innerHTML = `<tr><td colspan="11" class="empty"><strong>No customers match</strong>Change the filters above, or add a customer.</td></tr>`;
+  } else {
+    body.innerHTML = list.map(c => {
+      const st = statusOf(c);
+      return `<tr class="${st==='expiring'?'is-expiring':st==='expired'?'is-expired':''}">
+        <td><input type="checkbox" data-pick="${c.id}" ${S.selected.has(c.id)?'checked':''}></td>
+        <td class="name-cell">${esc(c.full_name)}${c.notes?` <span class="dim" title="${esc(c.notes)}">•</span>`:''}</td>
+        <td>${esc(c.room_no)}</td>
+        <td class="dim">${esc(c.mobile_number||'—')}</td>
+        <td><span class="mono">${esc(c.voucher_code||'—')}</span></td>
+        <td>${money(c.price)}</td>
+        <td><button class="icon-btn" data-pay="${c.id}"><span class="tag ${isPaid(c)?'t-paid':'t-unpaid'}">${isPaid(c)?'Paid':'Unpaid'}</span></button></td>
+        <td class="dim">${fmtDate(c.buy_date)}</td>
+        <td class="dim">${fmtDate(c.expiry_date)}</td>
+        <td>${statusTag(c)}</td>
+        <td><div class="row-actions">
+          <button class="icon-btn" data-edit="${c.id}">Edit</button>
+          <button class="icon-btn" data-renew="${c.id}">Renew</button>
+          <button class="icon-btn" data-wa="${c.id}">WhatsApp</button>
+          <button class="icon-btn" data-receipt="${c.id}">Receipt</button>
+          <button class="icon-btn danger" data-del="${c.id}">Delete</button>
+        </div></td>
+      </tr>`;
+    }).join('');
+  }
+  const sum = all.reduce((s,c) => s + num(c.price), 0);
+  $('#custFoot').textContent = `${all.length} customer${all.length===1?'':'s'} · ${money(sum)} in sales${all.length > list.length ? ` · showing ${list.length}` : ''}`;
+  $('#loadMoreCust').style.display = all.length > list.length ? 'inline-flex' : 'none';
+  $$('.chip[data-status]').forEach(b => b.classList.toggle('on', b.dataset.status === S.status));
+  updateBulkBar();
+  $$('th[data-sort]').forEach(th => {
+    const on = th.dataset.sort === S.sort.key;
+    th.textContent = th.textContent.replace(/[ ]?[▲▼]$/,'') + (on ? (S.sort.dir === 'asc' ? ' ▲' : ' ▼') : '');
+  });
+}
+
+function renderVouchers(){
+  const list = visibleVouchers(), body = $('#voucherBody');
+  body.innerHTML = list.length ? list.map(v => {
+    const c = S.customers.find(c => c.voucher_code === v.voucher_code);
+    const status = v.status || 'available';
+    return `<tr>
+      <td><span class="mono">${esc(v.voucher_code)}</span></td>
+      <td><span class="tag ${status==='available'?'t-available':'t-assigned'}">${esc(status)}</span></td>
+      <td>${c ? esc(c.full_name) : '<span class="dim">—</span>'}</td>
+      <td>${c ? esc(c.room_no) : '<span class="dim">—</span>'}</td>
+      <td class="dim">${v.assigned_at ? fmtDate(v.assigned_at) : '—'}</td>
+      <td><div class="row-actions">
+        ${status === 'available'
+          ? `<button class="icon-btn" data-vassign="${esc(v.voucher_code)}">Assign</button>
+             <button class="icon-btn danger" data-vdel="${esc(v.voucher_code)}">Delete</button>`
+          : `<button class="icon-btn" data-vfree="${esc(v.voucher_code)}">Mark available</button>`}
+      </div></td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="6" class="empty"><strong>No vouchers here</strong>Import a sheet or generate a batch.</td></tr>`;
+  const avail = S.vouchers.filter(v => (v.status||'available')==='available').length;
+  $('#voucherFoot').textContent = `${S.vouchers.length} codes in total · ${avail} ready to assign`;
+}
+
+function renderExpenses(){
+  const list = visibleExpenses(), body = $('#expenseBody');
+  body.innerHTML = list.length ? list.map(e => `
+    <tr>
+      <td class="dim">${fmtDate(e.expense_date)}</td>
+      <td><span class="tag t-assigned">${esc(e.category||'Other')}</span></td>
+      <td class="name-cell">${esc(e.description||'—')}</td>
+      <td style="font-weight:700">${money(e.amount)}</td>
+      <td class="dim" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(e.notes||'')}">${esc(e.notes||'—')}</td>
+      <td><div class="row-actions">
+        <button class="icon-btn" data-eedit="${e.id}">Edit</button>
+        <button class="icon-btn danger" data-edel="${e.id}">Delete</button>
+      </div></td>
+    </tr>`).join('') : `<tr><td colspan="6" class="empty"><strong>No expenses recorded</strong>Add one to see it in the reports.</td></tr>`;
+  const sum = list.reduce((s,e) => s + num(e.amount), 0);
+  $('#expenseFoot').textContent = `${list.length} entr${list.length===1?'y':'ies'} · ${money(sum)}`;
+
+  const t = totals();
+  const thisMonth = S.expenses.filter(e => sameMonth(e.expense_date, new Date().getMonth(), new Date().getFullYear()))
+    .reduce((s,e) => s + num(e.amount), 0);
+  $('#expenseKpis').innerHTML = [
+    kpi('Expenses', money(t.spend), periodText(), 'bad'),
+    kpi('This calendar month', money(thisMonth), 'Regardless of the filter', 'warn'),
+    kpi('Collected', money(t.collected), 'From paid customers', 'ok'),
+    kpi('Collected − expenses', `<span class="${t.net>=0?'pos':'neg'}">${money(t.net)}</span>`, 'Cash position', 'violet')
+  ].join('');
+  $$('th[data-esort]').forEach(th => {
+    const on = th.dataset.esort === S.esort.key;
+    th.textContent = th.textContent.replace(/[ ]?[▲▼]$/,'') + (on ? (S.esort.dir === 'asc' ? ' ▲' : ' ▼') : '');
+  });
+}
+
+function monthlyRows(){
+  const map = new Map();
+  const touch = k => { if (!map.has(k)) map.set(k, { key:k, count:0, sales:0, collected:0, spend:0 }); return map.get(k); };
+  S.customers.forEach(c => { const d = parseDate(c.buy_date); if (!d) return;
+    const r = touch(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`);
+    r.count++; r.sales += num(c.price); if (isPaid(c)) r.collected += num(c.price); });
+  S.expenses.forEach(e => { const d = parseDate(e.expense_date); if (!d) return;
+    touch(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`).spend += num(e.amount); });
+  return [...map.values()].sort((a,b) => b.key.localeCompare(a.key));
+}
+function renderReports(){
+  const rows = monthlyRows();
+  $('#monthlyBody').innerHTML = rows.length ? rows.map(r => {
+    const [y,m] = r.key.split('-');
+    const label = new Date(Number(y), Number(m)-1, 1).toLocaleDateString(undefined,{month:'long',year:'numeric'});
+    const net = r.collected - r.spend;
+    return `<tr><td class="name-cell">${esc(label)}</td><td>${r.count}</td><td>${money(r.sales)}</td>
+      <td>${money(r.collected)}</td><td>${money(r.sales - r.collected)}</td><td>${money(r.spend)}</td>
+      <td class="${net>=0?'pos':'neg'}" style="font-weight:700">${money(net)}</td></tr>`;
+  }).join('') : `<tr><td colspan="7" class="empty"><strong>Nothing to report yet</strong>Add customers or expenses first.</td></tr>`;
+
+  const ex = periodExpenses(), spend = ex.reduce((s,e)=>s+num(e.amount),0);
+  const byCat = CATEGORIES.map(cat => ({ cat, v: ex.filter(e => (e.category||'Other')===cat).reduce((s,e)=>s+num(e.amount),0) }))
+    .filter(r => r.v > 0).sort((a,b) => b.v - a.v);
+  $('#catBreakdown').innerHTML = byCat.length ? byCat.map(r => `
+    <div class="bd-row"><span>${esc(r.cat)}</span><strong>${money(r.v)}</strong>
+      <div class="bd-track"><div class="bd-fill" style="width:${(r.v/spend*100).toFixed(1)}%"></div></div></div>`).join('')
+    : `<div class="empty"><strong>No expenses in this period</strong>Categories appear once you record spending.</div>`;
+
+  const cs = periodCustomers();
+  const plans = {};
+  cs.forEach(c => { const k = c.plan_name?.trim() || `${c.validity_days || '?'}-day plan`; plans[k] = (plans[k]||0) + 1; });
+  const planRows = Object.entries(plans).sort((a,b) => b[1]-a[1]);
+  const maxPlan = Math.max(1, ...planRows.map(p => p[1]));
+  $('#planBreakdown').innerHTML = planRows.length ? planRows.map(([k,v]) => `
+    <div class="bd-row"><span>${esc(k)}</span><strong>${v}</strong>
+      <div class="bd-track"><div class="bd-fill" style="width:${(v/maxPlan*100).toFixed(1)}%"></div></div></div>`).join('')
+    : `<div class="empty"><strong>No plans yet</strong>Plan names come from the customer form.</div>`;
+
+  const debts = cs.filter(c => !isPaid(c)).sort((a,b) => num(b.price)-num(a.price));
+  $('#debtBody').innerHTML = debts.length ? debts.map(c => `
+    <tr><td class="name-cell">${esc(c.full_name)}</td><td>${esc(c.room_no)}</td><td class="dim">${esc(c.mobile_number||'—')}</td>
+      <td style="font-weight:700">${money(c.price)}</td><td class="dim">${fmtDate(c.buy_date)}</td><td>${statusTag(c)}</td>
+      <td><div class="row-actions"><button class="icon-btn" data-wa="${c.id}">Remind</button><button class="icon-btn" data-pay="${c.id}">Mark paid</button></div></td>
+    </tr>`).join('') : `<tr><td colspan="7" class="empty"><strong>Everything is collected</strong>No outstanding balances in this period.</td></tr>`;
+}
+
+/* ---------- navigation ---------- */
+const VIEW_TITLES = { dashboard:'Dashboard', customers:'Customers', expiring:'Expiring soon', expired:'Expired', vouchers:'Vouchers', expenses:'Expenses', reports:'Reports', settings:'Settings' };
+function go(view){
+  S.view = view;
+  const panel = ['expiring','expired'].includes(view) ? 'customers' : view;
+  if (view === 'expiring') S.status = 'expiring';
+  else if (view === 'expired') S.status = 'expired';
+  else if (view === 'customers') S.status = 'all';
+  $$('[data-panel]').forEach(p => p.style.display = p.dataset.panel === panel ? '' : 'none');
+  $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  $('#viewTitle').textContent = VIEW_TITLES[view];
+  $('#side').classList.remove('open'); $('#scrim').classList.remove('on');
+  S.limit = 30;
+  renderCustomers();
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+
+/* ---------- customer form ---------- */
+function fillVoucherPicks(){
+  const opts = S.vouchers.filter(v => (v.status||'available') === 'available')
+    .map(v => `<option value="${esc(v.voucher_code)}">${esc(v.voucher_code)}</option>`).join('');
+  $('#cVoucherPick').innerHTML = `<option value="">Type one manually</option>` + opts;
+  $('#rVoucherPick').innerHTML = `<option value="">Keep current</option>` + opts;
+}
+function openCustomer(id = null, presetVoucher = ''){
+  S.editCustomer = id;
+  fillVoucherPicks();
+  const c = id ? S.customers.find(x => x.id === id) : null;
+  $('#mCustomerTitle').textContent = c ? 'Edit customer' : 'Add customer';
+  $('#cName').value = c?.full_name || '';
+  $('#cRoom').value = c?.room_no || '';
+  $('#cMobile').value = c?.mobile_number || '';
+  $('#cVoucher').value = c?.voucher_code || presetVoucher || '';
+  $('#cVoucherPick').value = '';
+  $('#cPrice').value = c?.price ?? '';
+  $('#cBuy').value = c?.buy_date || todayISO();
+  $('#cDays').value = String(c?.validity_days || 30);
+  $('#cPlan').value = c?.plan_name || '';
+  $('#cPaid').value = String(isPaid(c || {}) && c ? 1 : c ? 0 : 1);
+  $('#cNotes').value = c?.notes || '';
+  updateExpiryHint();
+  openModal('mCustomer');
+  setTimeout(() => $('#cName').focus(), 60);
+}
+function updateExpiryHint(){
+  const iso = addDays($('#cBuy').value || todayISO(), $('#cDays').value);
+  $('#cExpiryHint').textContent = `Plan ends on ${fmtDate(iso)}.`;
+}
+async function saveCustomer(){
+  const code = $('#cVoucher').value.trim();
+  const payload = {
+    full_name: $('#cName').value.trim(),
+    room_no: $('#cRoom').value.trim(),
+    mobile_number: $('#cMobile').value.trim() || '0',
+    voucher_code: code,
+    price: num($('#cPrice').value),
+    buy_date: $('#cBuy').value,
+    validity_days: Number($('#cDays').value),
+    plan_name: $('#cPlan').value.trim(),
+    is_paid: Number($('#cPaid').value),
+    notes: $('#cNotes').value.trim()
+  };
+  if (!payload.full_name || !payload.room_no) return toast('Name and room are required.', 'error');
+  if (!/^\d{8}$/.test(code)) return toast('The voucher code must be exactly 8 digits.', 'error');
+  if (!payload.buy_date) return toast('Pick a purchase date.', 'error');
+  const clash = S.customers.find(c => c.voucher_code === code && c.id !== S.editCustomer);
+  if (clash) return toast(`Voucher ${code} already belongs to ${clash.full_name}.`, 'error');
+  payload.expiry_date = addDays(payload.buy_date, payload.validity_days);
+
+  try {
+    if (S.editCustomer) await update(T_CUST, `id=eq.${S.editCustomer}`, payload);
+    else await insert(T_CUST, payload);
+    await markVoucherAssigned(code);
+    closeModal('mCustomer');
+    toast(S.editCustomer ? 'Customer updated.' : 'Customer added.', 'ok');
+    await loadAll();
+  } catch (err) { toast('Could not save: ' + err.message, 'error'); }
+}
+async function markVoucherAssigned(code){
+  const v = S.vouchers.find(v => v.voucher_code === code);
+  if (v && (v.status||'available') === 'available') {
+    try { await update(T_VOUCH, `voucher_code=eq.${encodeURIComponent(code)}`, { status:'assigned', assigned_at:new Date().toISOString() }); } catch(e){}
+  }
+}
+async function deleteCustomer(id){
+  const c = S.customers.find(x => x.id === id); if (!c) return;
+  if (!await confirmAsk(`${c.full_name} (room ${c.room_no}) will be removed and voucher ${c.voucher_code||'—'} released.`, 'Delete this customer?')) return;
+  try {
+    await remove(T_CUST, `id=eq.${id}`);
+    if (c.voucher_code) { try { await update(T_VOUCH, `voucher_code=eq.${encodeURIComponent(c.voucher_code)}`, { status:'available', assigned_at:null }); } catch(e){} }
+    S.selected.delete(id);
+    toast('Customer deleted.', 'ok'); await loadAll();
+  } catch (err) { toast('Could not delete: ' + err.message, 'error'); }
+}
+async function togglePaid(id, force){
+  const c = S.customers.find(x => x.id === id); if (!c) return;
+  const val = force !== undefined ? force : (isPaid(c) ? 0 : 1);
+  try { await update(T_CUST, `id=eq.${id}`, { is_paid: val }); c.is_paid = val; renderAll();
+    toast(val ? 'Marked as paid.' : 'Marked as unpaid.', 'ok'); }
+  catch (err) { toast('Could not update: ' + err.message, 'error'); }
+}
+
+/* ---------- renew ---------- */
+function openRenew(id){
+  const c = S.customers.find(x => x.id === id); if (!c) return;
+  S.renewId = id; fillVoucherPicks();
+  const start = daysLeft(c) > 0 ? c.expiry_date : todayISO();
+  $('#renewWho').textContent = `${c.full_name} · room ${c.room_no} · current plan ends ${fmtDate(c.expiry_date)}`;
+  $('#rStart').value = start;
+  $('#rDays').value = String(c.validity_days || 30);
+  $('#rPrice').value = c.price ?? '';
+  $('#rPaid').value = '1';
+  $('#rVoucher').value = c.voucher_code || '';
+  $('#rVoucherPick').value = '';
+  updateRenewHint();
+  openModal('mRenew');
+}
+function updateRenewHint(){
+  $('#rHint').textContent = `New plan ends on ${fmtDate(addDays($('#rStart').value || todayISO(), $('#rDays').value))}.`;
+}
+async function saveRenew(){
+  const c = S.customers.find(x => x.id === S.renewId); if (!c) return;
+  const code = $('#rVoucher').value.trim();
+  if (!/^\d{8}$/.test(code)) return toast('The voucher code must be exactly 8 digits.', 'error');
+  const body = {
+    buy_date: $('#rStart').value,
+    validity_days: Number($('#rDays').value),
+    expiry_date: addDays($('#rStart').value, $('#rDays').value),
+    price: num($('#rPrice').value),
+    is_paid: Number($('#rPaid').value),
+    voucher_code: code
+  };
+  try {
+    if (c.voucher_code && c.voucher_code !== code) {
+      try { await update(T_VOUCH, `voucher_code=eq.${encodeURIComponent(c.voucher_code)}`, { status:'available', assigned_at:null }); } catch(e){}
+    }
+    await update(T_CUST, `id=eq.${c.id}`, body);
+    await markVoucherAssigned(code);
+    closeModal('mRenew'); toast('Subscription renewed.', 'ok'); await loadAll();
+  } catch (err) { toast('Could not renew: ' + err.message, 'error'); }
+}
+
+/* ---------- vouchers ---------- */
+async function addVoucherCodes(codes){
+  const existing = new Set(S.vouchers.map(v => v.voucher_code));
+  const fresh = [...new Set(codes.filter(c => /^\d{8}$/.test(c)))].filter(c => !existing.has(c));
+  if (!fresh.length) return { added:0, skipped:codes.length };
+  const rows = fresh.map(code => ({ voucher_code: code, status: 'available' }));
+  let added = 0;
+  for (let i = 0; i < rows.length; i += 200) {
+    const chunk = rows.slice(i, i+200);
+    try { await insert(T_VOUCH, chunk, 'return=minimal,resolution=ignore-duplicates'); added += chunk.length; }
+    catch (err) { toast('Some codes were rejected: ' + err.message, 'warn'); }
+  }
+  await loadAll();
+  return { added, skipped: codes.length - added };
+}
+function importVoucherFile(file){
+  const reader = new FileReader();
+  reader.onload = async ev => {
+    try {
+      const wb = XLSX.read(new Uint8Array(ev.target.result), { type:'array' });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const grid = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+      const codes = [];
+      grid.forEach(row => (row||[]).forEach(cell => { const s = String(cell).trim(); if (/^\d{8}$/.test(s)) codes.push(s); }));
+      if (!codes.length) { $('#importMsg').innerHTML = '<span style="color:var(--bad)">No 8-digit codes found in that file.</span>'; return; }
+      $('#importMsg').textContent = `Importing ${codes.length} codes…`;
+      const r = await addVoucherCodes(codes);
+      $('#importMsg').innerHTML = `<span style="color:var(--ok)">Added ${r.added}.</span> ${r.skipped ? `<span class="dim">${r.skipped} already existed.</span>` : ''}`;
+    } catch (err) { $('#importMsg').innerHTML = `<span style="color:var(--bad)">Could not read the file: ${esc(err.message)}</span>`; }
+  };
+  reader.readAsArrayBuffer(file);
+}
+async function generateVouchers(){
+  const qty = Math.min(500, Math.max(1, Number($('#genQty').value) || 10));
+  const used = new Set(S.vouchers.map(v => v.voucher_code)), codes = [];
+  while (codes.length < qty) {
+    const code = String(Math.floor(10000000 + Math.random()*90000000));
+    if (!used.has(code)) { used.add(code); codes.push(code); }
+  }
+  $('#genMsg').textContent = `Creating ${qty} codes…`;
+  const r = await addVoucherCodes(codes);
+  $('#genMsg').innerHTML = `<span style="color:var(--ok)">Generated ${r.added} codes.</span>`;
+}
+
+/* ---------- expenses ---------- */
+function openExpense(id = null){
+  S.editExpense = id;
+  const e = id ? S.expenses.find(x => x.id === id) : null;
+  $('#mExpenseTitle').textContent = e ? 'Edit expense' : 'Add expense';
+  $('#eCat').value = e?.category || 'Internet';
+  $('#eDesc').value = e?.description || '';
+  $('#eAmount').value = e?.amount ?? '';
+  $('#eDate').value = e?.expense_date || todayISO();
+  $('#eNotes').value = e?.notes || '';
+  openModal('mExpense');
+  setTimeout(() => $('#eDesc').focus(), 60);
+}
+async function saveExpense(){
+  const body = {
+    category: $('#eCat').value,
+    description: $('#eDesc').value.trim(),
+    amount: num($('#eAmount').value),
+    expense_date: $('#eDate').value,
+    notes: $('#eNotes').value.trim()
+  };
+  if (!body.description) return toast('Give the expense a description.', 'error');
+  if (!(body.amount > 0)) return toast('The amount must be more than zero.', 'error');
+  if (!body.expense_date) return toast('Pick a date.', 'error');
+  try {
+    if (S.editExpense) await update(T_EXP, `id=eq.${S.editExpense}`, body); else await insert(T_EXP, body);
+    closeModal('mExpense'); toast(S.editExpense ? 'Expense updated.' : 'Expense added.', 'ok'); await loadAll();
+  } catch (err) { toast('Could not save: ' + err.message, 'error'); }
+}
+async function deleteExpense(id){
+  const e = S.expenses.find(x => x.id === id); if (!e) return;
+  if (!await confirmAsk(`${e.description} (${money(e.amount)}) will be removed.`, 'Delete this expense?')) return;
+  try { await remove(T_EXP, `id=eq.${id}`); toast('Expense deleted.', 'ok'); await loadAll(); }
+  catch (err) { toast('Could not delete: ' + err.message, 'error'); }
+}
+
+/* ---------- bulk ---------- */
+function updateBulkBar(){
+  const n = S.selected.size;
+  $('#bulkbar').classList.toggle('on', n > 0);
+  $('#bulkCount').textContent = `${n} selected`;
+}
+async function bulkSetPaid(val){
+  const ids = [...S.selected]; if (!ids.length) return;
+  try {
+    await update(T_CUST, `id=in.(${ids.join(',')})`, { is_paid: val });
+    toast(`${ids.length} updated.`, 'ok'); S.selected.clear(); await loadAll();
+  } catch (err) { toast('Could not update: ' + err.message, 'error'); }
+}
+async function bulkDelete(){
+  const ids = [...S.selected]; if (!ids.length) return;
+  if (!await confirmAsk(`${ids.length} customers will be removed and their vouchers released.`, 'Delete selected customers?')) return;
+  const codes = S.customers.filter(c => ids.includes(c.id) && c.voucher_code).map(c => c.voucher_code);
+  try {
+    await remove(T_CUST, `id=in.(${ids.join(',')})`);
+    if (codes.length) { try { await update(T_VOUCH, `voucher_code=in.(${codes.join(',')})`, { status:'available', assigned_at:null }); } catch(e){} }
+    S.selected.clear(); toast('Customers deleted.', 'ok'); await loadAll();
+  } catch (err) { toast('Could not delete: ' + err.message, 'error'); }
+}
+
+/* ---------- WhatsApp, receipt, exports ---------- */
+function waLink(c){
+  let n = String(c.mobile_number || '').replace(/\D/g,'');
+  if (!n) return null;
+  if (n.startsWith('00')) n = n.slice(2);
+  else if (n.startsWith('0')) n = CFG.dial + n.slice(1);
+  else if (n.length <= 9) n = CFG.dial + n;
+  const msg = CFG.template
+    .replace(/{name}/g, c.full_name || '')
+    .replace(/{room}/g, c.room_no || '')
+    .replace(/{voucher}/g, c.voucher_code || '')
+    .replace(/{expiry}/g, fmtDate(c.expiry_date))
+    .replace(/{days}/g, String(daysLeft(c)))
+    .replace(/{price}/g, money(c.price));
+  return `https://wa.me/${n}?text=${encodeURIComponent(msg)}`;
+}
+function openWhatsApp(id){
+  const c = S.customers.find(x => x.id === id); if (!c) return;
+  const url = waLink(c);
+  if (!url) return toast('That customer has no mobile number.', 'warn');
+  window.open(url, '_blank');
+}
+function printReceipt(id){
+  const c = S.customers.find(x => x.id === id); if (!c) return;
+  const w = window.open('', '_blank', 'width=460,height=680');
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Receipt ${esc(c.voucher_code||'')}</title>
+  <style>body{font-family:Inter,Segoe UI,sans-serif;padding:26px;color:#111}
+  h1{font-size:18px;margin-bottom:2px}p.s{color:#666;font-size:12px;margin-bottom:18px}
+  table{width:100%;border-collapse:collapse;font-size:13px}td{padding:7px 0;border-bottom:1px solid #eee}
+  td:last-child{text-align:right;font-weight:700}.tot{font-size:16px;margin-top:16px;display:flex;justify-content:space-between;font-weight:800}
+  .st{margin-top:18px;font-size:12px;color:#666}</style>
+  <h1>Skybird WiFi</h1><p class="s">Subscription receipt · ${esc(fmtDate(c.buy_date))}</p>
+  <table>
+    <tr><td>Customer</td><td>${esc(c.full_name)}</td></tr>
+    <tr><td>Room</td><td>${esc(c.room_no)}</td></tr>
+    <tr><td>Mobile</td><td>${esc(c.mobile_number||'—')}</td></tr>
+    <tr><td>Voucher</td><td>${esc(c.voucher_code||'—')}</td></tr>
+    <tr><td>Plan</td><td>${esc(c.plan_name || (c.validity_days + '-day plan'))}</td></tr>
+    <tr><td>Valid from</td><td>${esc(fmtDate(c.buy_date))}</td></tr>
+    <tr><td>Valid until</td><td>${esc(fmtDate(c.expiry_date))}</td></tr>
+    <tr><td>Payment</td><td>${isPaid(c) ? 'Paid' : 'Unpaid'}</td></tr>
+  </table>
+  <div class="tot"><span>Total</span><span>${esc(money(c.price))}</span></div>
+  <p class="st">Thank you. Keep this receipt for your records.</p>
+  <script>window.onload=()=>window.print()<\/script>`);
+  w.document.close();
+}
+function downloadFile(name, content, type='text/csv;charset=utf-8;'){
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+const csvCell = v => `"${String(v ?? '').replace(/"/g,'""')}"`;
+function exportCustomers(){
+  const rows = visibleCustomers();
+  if (!rows.length) return toast('Nothing to export.', 'warn');
+  const head = ['Name','Room','Mobile','Voucher','Plan','Price','Payment','Bought','Expires','Days left','Status','Notes'];
+  const body = rows.map(c => [c.full_name,c.room_no,c.mobile_number,c.voucher_code,c.plan_name,num(c.price).toFixed(2),
+    isPaid(c)?'Paid':'Unpaid',c.buy_date,c.expiry_date,daysLeft(c),statusOf(c),c.notes].map(csvCell).join(','));
+  downloadFile(`skybird_customers_${todayISO()}.csv`, [head.join(','), ...body].join('\n'));
+  toast('Customers exported.', 'ok');
+}
+function exportExpenses(){
+  const rows = visibleExpenses();
+  if (!rows.length) return toast('Nothing to export.', 'warn');
+  const head = ['Date','Category','Description','Amount','Notes'];
+  const body = rows.map(e => [e.expense_date,e.category,e.description,num(e.amount).toFixed(2),e.notes].map(csvCell).join(','));
+  const total = rows.reduce((s,e) => s + num(e.amount), 0);
+  downloadFile(`skybird_expenses_${todayISO()}.csv`, [head.join(','), ...body, `,,,${total.toFixed(2)},`].join('\n'));
+  toast('Expenses exported.', 'ok');
+}
+function exportVouchers(){
+  const rows = visibleVouchers();
+  if (!rows.length) return toast('Nothing to export.', 'warn');
+  const head = ['Code','Status','Customer','Room','Assigned'];
+  const body = rows.map(v => { const c = S.customers.find(c => c.voucher_code === v.voucher_code);
+    return [v.voucher_code, v.status, c?.full_name || '', c?.room_no || '', v.assigned_at || ''].map(csvCell).join(','); });
+  downloadFile(`skybird_vouchers_${todayISO()}.csv`, [head.join(','), ...body].join('\n'));
+  toast('Vouchers exported.', 'ok');
+}
+function exportMonthly(){
+  const rows = monthlyRows();
+  if (!rows.length) return toast('Nothing to export.', 'warn');
+  const head = ['Month','Customers','Sales','Collected','Outstanding','Expenses','Collected minus expenses'];
+  const body = rows.map(r => [r.key, r.count, r.sales.toFixed(2), r.collected.toFixed(2),
+    (r.sales-r.collected).toFixed(2), r.spend.toFixed(2), (r.collected-r.spend).toFixed(2)].map(csvCell).join(','));
+  downloadFile(`skybird_monthly_${todayISO()}.csv`, [head.join(','), ...body].join('\n'));
+  toast('Report exported.', 'ok');
+}
+function backup(){
+  downloadFile(`skybird_backup_${todayISO()}.json`,
+    JSON.stringify({ exported_at:new Date().toISOString(), customers:S.customers, vouchers:S.vouchers, expenses:S.expenses }, null, 2),
+    'application/json');
+  toast('Backup downloaded.', 'ok');
+}
+
+/* ---------- settings ---------- */
+function applyTheme(){ document.documentElement.dataset.theme = CFG.theme; }
+function saveCfg(){ localStorage.setItem('skybird_cfg', JSON.stringify(CFG)); }
+function loadSettingsForm(){
+  $('#setTheme').value = CFG.theme; $('#setCurrency').value = CFG.currency;
+  $('#setThreshold').value = CFG.threshold; $('#setDial').value = CFG.dial; $('#setTemplate').value = CFG.template;
+  renderAgents();
+}
+function renderAgents(){
+  const list = JSON.parse(localStorage.getItem('skybird_agents') || '[]');
+  $('#agentList').innerHTML = list.length ? list.map((a,i) => `
+    <div style="display:flex;align-items:center;gap:10px;background:var(--panel-2);border:1px solid var(--border);border-radius:11px;padding:10px 12px">
+      <div><strong>${esc(a.name)}</strong><div class="dim" style="font-size:12px">${esc(a.contact||'')}</div></div>
+      <button class="icon-btn danger" style="margin-left:auto" data-agent="${i}">Remove</button>
+    </div>`).join('') : '<div class="dim" style="font-size:13px">No staff saved on this device yet.</div>';
+}
+
+/* ---------- filters UI ---------- */
+function refreshFilters(){
+  const years = new Set();
+  S.customers.forEach(c => { const d = parseDate(c.buy_date); if (d) years.add(d.getFullYear()); });
+  S.expenses.forEach(e => { const d = parseDate(e.expense_date); if (d) years.add(d.getFullYear()); });
+  years.add(new Date().getFullYear());
+  const ySel = $('#fYear'), cur = S.year;
+  ySel.innerHTML = '<option value="all">All years</option>' + [...years].sort((a,b)=>b-a).map(y => `<option value="${y}">${y}</option>`).join('');
+  ySel.value = cur;
+  const plans = new Set(S.customers.map(c => c.plan_name?.trim()).filter(Boolean));
+  const pSel = $('#fPlan'), pcur = S.plan;
+  pSel.innerHTML = '<option value="all">Any plan</option>' + [...plans].sort().map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
+  pSel.value = [...plans].includes(pcur) ? pcur : 'all';
+  if (pSel.value === 'all') S.plan = 'all';
+}
+
+/* ---------- static UI wiring ---------- */
+let wired = false;
+function buildStaticUI(){
+  if (wired) return; wired = true;
+
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  $('#fMonth').innerHTML = '<option value="all">All months</option>' + months.map((m,i) => `<option value="${i}">${m}</option>`).join('');
+  $('#eCat').innerHTML = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+  $('#fCat').innerHTML = '<option value="all">All categories</option>' + CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+  loadSettingsForm();
+
+  $('#nav').addEventListener('click', e => { const b = e.target.closest('button[data-view]'); if (b) go(b.dataset.view); });
+  $('#menuBtn').onclick = () => { $('#side').classList.add('open'); $('#scrim').classList.add('on'); };
+  $('#scrim').onclick = () => { $('#side').classList.remove('open'); $('#scrim').classList.remove('on'); };
+  $('#sideLogout').onclick = logout;
+  $('#sideRefresh').onclick = () => { loadAll(); toast('Data refreshed.', 'ok'); };
+  $('#sideAddCustomer').onclick = () => openCustomer();
+  $('#sideAddExpense').onclick = () => openExpense();
+  $('#btnAddCustomer').onclick = () => openCustomer();
+  $('#btnAddExpense').onclick = () => openExpense();
+
+  let t; $('#globalSearch').addEventListener('input', e => {
+    clearTimeout(t); t = setTimeout(() => { S.q = e.target.value.trim(); S.limit = 30; renderAll(); }, 160);
+  });
+  $('#fMonth').onchange = e => { S.month = e.target.value; renderAll(); };
+  $('#fYear').onchange = e => { S.year = e.target.value; renderAll(); };
+  $('#clearPeriod').onclick = () => { S.month = 'all'; S.year = 'all'; $('#fMonth').value = 'all'; $('#fYear').value = 'all'; renderAll(); };
+
+  $$('.chip[data-status]').forEach(b => b.onclick = () => { S.status = b.dataset.status; S.limit = 30; renderCustomers(); });
+  $('#fPay').onchange = e => { S.pay = e.target.value; renderCustomers(); };
+  $('#fPlan').onchange = e => { S.plan = e.target.value; renderCustomers(); };
+  $('#fVoucher').onchange = e => { S.voucherFilter = e.target.value; renderVouchers(); };
+  $('#fCat').onchange = e => { S.cat = e.target.value; renderExpenses(); };
+  $('#fFrom').onchange = e => { S.from = e.target.value; renderExpenses(); };
+  $('#fTo').onchange = e => { S.to = e.target.value; renderExpenses(); };
+  $('#clearExpFilters').onclick = () => { S.cat='all'; S.from=''; S.to=''; $('#fCat').value='all'; $('#fFrom').value=''; $('#fTo').value=''; renderExpenses(); };
+  $('#loadMoreCust').onclick = () => { S.limit += 30; renderCustomers(); };
+
+  $$('th[data-sort]').forEach(th => th.onclick = () => {
+    const k = th.dataset.sort;
+    S.sort = { key:k, dir: S.sort.key === k && S.sort.dir === 'asc' ? 'desc' : 'asc' };
+    renderCustomers();
+  });
+  $$('th[data-esort]').forEach(th => th.onclick = () => {
+    const k = th.dataset.esort;
+    S.esort = { key:k, dir: S.esort.key === k && S.esort.dir === 'asc' ? 'desc' : 'asc' };
+    renderExpenses();
+  });
+
+  // table delegation
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button'); const cb = e.target.closest('input[data-pick]');
+    if (cb) { const id = Number(cb.dataset.pick); cb.checked ? S.selected.add(id) : S.selected.delete(id); updateBulkBar(); return; }
+    if (!b) return;
+    if (b.dataset.edit) openCustomer(Number(b.dataset.edit));
+    else if (b.dataset.renew) openRenew(Number(b.dataset.renew));
+    else if (b.dataset.del) deleteCustomer(Number(b.dataset.del));
+    else if (b.dataset.pay) togglePaid(Number(b.dataset.pay));
+    else if (b.dataset.wa) openWhatsApp(Number(b.dataset.wa));
+    else if (b.dataset.receipt) printReceipt(Number(b.dataset.receipt));
+    else if (b.dataset.eedit) openExpense(Number(b.dataset.eedit));
+    else if (b.dataset.edel) deleteExpense(Number(b.dataset.edel));
+    else if (b.dataset.vassign) openCustomer(null, b.dataset.vassign);
+    else if (b.dataset.vdel) deleteVoucher(b.dataset.vdel);
+    else if (b.dataset.vfree) freeVoucher(b.dataset.vfree);
+    else if (b.dataset.agent !== undefined && b.dataset.agent !== '') {
+      const list = JSON.parse(localStorage.getItem('skybird_agents') || '[]');
+      list.splice(Number(b.dataset.agent), 1);
+      localStorage.setItem('skybird_agents', JSON.stringify(list)); renderAgents();
+    }
+  });
+
+  $('#selAll').onchange = e => {
+    visibleCustomers().slice(0, S.limit).forEach(c => e.target.checked ? S.selected.add(c.id) : S.selected.delete(c.id));
+    renderCustomers();
+  };
+  $('#bulkPaid').onclick = () => bulkSetPaid(1);
+  $('#bulkUnpaid').onclick = () => bulkSetPaid(0);
+  $('#bulkDelete').onclick = bulkDelete;
+  $('#bulkClear').onclick = () => { S.selected.clear(); renderCustomers(); };
+
+  $('#saveCustomer').onclick = saveCustomer;
+  $('#cBuy').onchange = updateExpiryHint; $('#cDays').onchange = updateExpiryHint;
+  $('#cVoucherPick').onchange = e => { if (e.target.value) $('#cVoucher').value = e.target.value; };
+  $('#saveRenew').onclick = saveRenew;
+  $('#rStart').onchange = updateRenewHint; $('#rDays').onchange = updateRenewHint;
+  $('#rVoucherPick').onchange = e => { if (e.target.value) $('#rVoucher').value = e.target.value; };
+  $('#saveExpense').onclick = saveExpense;
+
+  $('#btnImportVouchers').onclick = () => { $('#importMsg').textContent=''; $('#genMsg').textContent=''; openModal('mVouchers'); };
+  $('#drop').onclick = () => $('#voucherFile').click();
+  $('#voucherFile').onchange = e => { if (e.target.files[0]) importVoucherFile(e.target.files[0]); };
+  $('#btnGenerate').onclick = generateVouchers;
+  $('#btnPasteCodes').onclick = async () => {
+    const codes = ($('#pasteCodes').value.match(/\d{8}/g) || []);
+    if (!codes.length) return toast('No 8-digit codes found in that text.', 'warn');
+    const r = await addVoucherCodes(codes);
+    $('#pasteCodes').value = '';
+    toast(`Added ${r.added} codes.`, 'ok');
+  };
+
+  $('#btnExportCustomers').onclick = exportCustomers;
+  $('#btnExportExpenses').onclick = exportExpenses;
+  $('#btnExportVouchers').onclick = exportVouchers;
+  $('#btnExportMonthly').onclick = exportMonthly;
+  $('#btnPrintReport').onclick = () => window.print();
+  $('#btnBackup').onclick = backup;
+
+  $('#saveSettings').onclick = () => {
+    CFG.theme = $('#setTheme').value;
+    CFG.currency = $('#setCurrency').value.trim() || 'SAR';
+    CFG.threshold = Math.min(60, Math.max(1, Number($('#setThreshold').value) || 7));
+    CFG.dial = ($('#setDial').value || '966').replace(/\D/g,'') || '966';
+    CFG.template = $('#setTemplate').value.trim() || DEFAULTS.template;
+    saveCfg(); applyTheme(); renderAll(); loadSettingsForm();
+    toast('Preferences saved.', 'ok');
+  };
+  $('#setTheme').onchange = e => { CFG.theme = e.target.value; saveCfg(); applyTheme(); };
+  $('#changePass').onclick = async () => {
+    const p1 = $('#newPass').value, p2 = $('#newPass2').value;
+    if (p1.length < 8) return toast('Use at least 8 characters.', 'error');
+    if (p1 !== p2) return toast('The two passwords do not match.', 'error');
+    const { error } = await sb.auth.updateUser({ password: p1 });
+    if (error) return toast(error.message, 'error');
+    $('#newPass').value = ''; $('#newPass2').value = '';
+    toast('Password changed.', 'ok');
+  };
+  $('#addAgent').onclick = () => {
+    const name = $('#agentName').value.trim(), contact = $('#agentPhone').value.trim();
+    if (!name) return toast('Enter a name.', 'error');
+    const list = JSON.parse(localStorage.getItem('skybird_agents') || '[]');
+    list.push({ name, contact }); localStorage.setItem('skybird_agents', JSON.stringify(list));
+    $('#agentName').value = ''; $('#agentPhone').value = ''; renderAgents();
+  };
+}
+
+async function deleteVoucher(code){
+  if (!await confirmAsk(`Voucher ${code} will be removed from the list.`, 'Delete this voucher?')) return;
+  try { await remove(T_VOUCH, `voucher_code=eq.${encodeURIComponent(code)}`); toast('Voucher deleted.', 'ok'); await loadAll(); }
+  catch (err) { toast('Could not delete: ' + err.message, 'error'); }
+}
+async function freeVoucher(code){
+  try { await update(T_VOUCH, `voucher_code=eq.${encodeURIComponent(code)}`, { status:'available', assigned_at:null });
+    toast('Voucher is available again.', 'ok'); await loadAll(); }
+  catch (err) { toast('Could not update: ' + err.message, 'error'); }
+}
+
+/* ---------- start ---------- */
+$('#loginBtn').onclick = login;
+$('#loginPass').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+boot();
+</script>
 </body>
 </html>
