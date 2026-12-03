@@ -243,6 +243,7 @@ tr.is-expired td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
       <button data-view="expiring">Expiring <span class="count" id="cntExpiring">0</span></button>
       <button data-view="expired">Expired <span class="count" id="cntExpired">0</span></button>
       <button data-view="vouchers">Vouchers <span class="count" id="cntVouchers">0</span></button>
+      <button data-view="agents">Agents <span class="count" id="cntAgents">0</span></button>
       <button data-view="expenses">Expenses <span class="count" id="cntExpenses">0</span></button>
       <button data-view="reports">Reports</button>
       <button data-view="settings">Settings</button>
@@ -310,6 +311,7 @@ tr.is-expired td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
           <button class="chip" data-status="expired">Expired</button>
           <select id="fPay"><option value="all">Any payment</option><option value="paid">Paid</option><option value="unpaid">Unpaid</option></select>
           <select id="fPlan"><option value="all">Any plan</option></select>
+          <select id="fSold"><option value="all">All sales</option></select>
           <span class="spacer"></span>
           <button class="btn primary" id="btnAddCustomer">Add customer</button>
           <button class="btn ghost" id="btnExportCustomers">Export CSV</button>
@@ -363,6 +365,30 @@ tr.is-expired td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
           </table>
         </div>
         <div class="foot"><span id="voucherFoot"></span></div>
+      </div>
+    </section>
+
+    <!-- AGENTS -->
+    <section data-panel="agents" style="display:none">
+      <div class="card">
+        <h2>Agent accounts <span class="sub">all time</span></h2>
+        <div class="kpis" id="agentKpis"></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="toolbar">
+          <button class="btn primary" id="btnAddAgent">Add agent</button>
+          <button class="btn ok" id="btnIssue">Sell vouchers to agent</button>
+          <button class="btn warn" id="btnAgentPay">Record payment</button>
+          <span class="spacer"></span>
+          <button class="btn ghost" id="btnExportAgents">Export summary CSV</button>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Agent</th><th>Contact</th><th>Rate</th><th>Vouchers</th><th>Billed</th><th>Received</th><th>Balance due</th><th>Credit limit</th><th style="min-width:300px">Actions</th></tr></thead>
+            <tbody id="agentBody"></tbody>
+          </table>
+        </div>
+        <div class="foot"><span id="agentFoot"></span></div>
       </div>
     </section>
 
@@ -449,15 +475,6 @@ tr.is-expired td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
           <button class="btn ghost" id="btnBackup">Download backup</button>
         </div>
       </div>
-      <div class="card">
-        <h2>Staff notes <span class="sub">stored in this browser only</span></h2>
-        <div class="grid2">
-          <div class="field"><label for="agentName">Name</label><input id="agentName" placeholder="Agent name"></div>
-          <div class="field"><label for="agentPhone">Phone or email</label><input id="agentPhone" placeholder="Contact"></div>
-        </div>
-        <button class="btn ghost" id="addAgent">Add to list</button>
-        <div id="agentList" style="margin-top:14px;display:flex;flex-direction:column;gap:8px"></div>
-      </div>
     </section>
   </main>
 </div>
@@ -480,6 +497,7 @@ tr.is-expired td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
       </select></div>
       <div class="field"><label for="cPlan">Plan name</label><input id="cPlan" placeholder="e.g. Home 30"></div>
       <div class="field"><label for="cPaid">Payment</label><select id="cPaid"><option value="1">Paid</option><option value="0">Unpaid</option></select></div>
+      <div class="field"><label for="cAgent">Sold by</label><select id="cAgent"><option value="">Direct sale (no agent)</option></select><small id="cAgentHint"></small></div>
     </div>
     <div class="field"><label for="cNotes">Notes</label><textarea id="cNotes" rows="2" placeholder="Optional"></textarea></div>
     <div class="hintline" id="cExpiryHint">Expiry is calculated from the purchase date.</div>
@@ -546,6 +564,84 @@ tr.is-expired td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
   <footer><button class="btn warn" id="saveExpense">Save expense</button><button class="btn ghost" data-close>Cancel</button></footer>
 </div></div>
 
+<div class="modal" id="mStatement"><div class="sheet wide">
+  <header><h3 id="stTitle">Agent statement</h3><button class="x" data-close>&times;</button></header>
+  <div class="body">
+    <div class="grid2" style="margin-bottom:8px">
+      <div class="field"><label for="sFrom">From</label><input id="sFrom" type="date"></div>
+      <div class="field"><label for="sTo">To</label><input id="sTo" type="date"></div>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:12px"><input type="checkbox" id="sGroup"> Summarise vouchers by day</label>
+    <div class="hintline" id="stHead"></div>
+    <div class="kpis" id="stKpis" style="margin:12px 0"></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Details</th><th style="text-align:right">Sold (debit)</th><th style="text-align:right">Paid (credit)</th><th style="text-align:right">Balance</th><th></th></tr></thead>
+        <tbody id="stBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <footer>
+    <button class="btn warn" id="stPay">Record payment</button>
+    <button class="btn primary" id="stPrint">Print</button>
+    <button class="btn ghost" id="stCsv">Export CSV</button>
+    <button class="btn ghost" id="stWa">WhatsApp balance</button>
+    <button class="btn ghost" data-close>Close</button>
+  </footer>
+</div></div>
+
+<div class="modal" id="mAgent"><div class="sheet">
+  <header><h3 id="mAgentTitle">Add agent</h3><button class="x" data-close>&times;</button></header>
+  <div class="body">
+    <div class="grid2">
+      <div class="field"><label for="aName">Agent name</label><input id="aName" placeholder="Agent name"></div>
+      <div class="field"><label for="aPhone">Mobile</label><input id="aPhone" placeholder="05xxxxxxxx"></div>
+      <div class="field"><label for="aRate">Rate per voucher</label><input id="aRate" type="number" step="0.01" min="0" value="35"><small>Price the agent pays you per voucher.</small></div>
+      <div class="field"><label for="aLimit">Credit limit</label><input id="aLimit" type="number" step="0.01" min="0" value="0"><small>0 means no limit. You get a warning when a sale goes over it.</small></div>
+      <div class="field"><label for="aOpen">Opening balance</label><input id="aOpen" type="number" step="0.01" value="0"><small>Amount the agent already owed before using this system.</small></div>
+      <div class="field"><label for="aActive">Status</label><select id="aActive"><option value="1">Active</option><option value="0">Inactive</option></select></div>
+    </div>
+    <div class="field"><label for="aNotes">Notes</label><textarea id="aNotes" rows="2" placeholder="Optional"></textarea></div>
+  </div>
+  <footer><button class="btn primary" id="saveAgent">Save agent</button><button class="btn ghost" data-close>Cancel</button></footer>
+</div></div>
+
+<div class="modal" id="mAgentPay"><div class="sheet">
+  <header><h3 id="mPayTitle">Record agent payment</h3><button class="x" data-close>&times;</button></header>
+  <div class="body">
+    <div class="grid2">
+      <div class="field"><label for="pAgent">Agent</label><select id="pAgent"></select></div>
+      <div class="field"><label for="pAmount">Amount received</label><input id="pAmount" type="number" step="0.01" min="0" placeholder="0.00"></div>
+      <div class="field"><label for="pDate">Date</label><input id="pDate" type="date"></div>
+      <div class="field"><label for="pMethod">Method</label><select id="pMethod"><option>Cash</option><option>Bank transfer</option><option>STC Pay</option><option>Other</option></select></div>
+    </div>
+    <div class="field"><label for="pNotes">Reference or notes</label><textarea id="pNotes" rows="2" placeholder="Optional"></textarea></div>
+    <div class="hintline" id="pHint"></div>
+  </div>
+  <footer><button class="btn warn" id="savePay">Save payment</button><button class="btn ghost" data-close>Cancel</button></footer>
+</div></div>
+
+<div class="modal" id="mIssue"><div class="sheet">
+  <header><h3>Sell vouchers to an agent</h3><button class="x" data-close>&times;</button></header>
+  <div class="body">
+    <div class="grid2">
+      <div class="field"><label for="iAgent">Agent</label><select id="iAgent"></select></div>
+      <div class="field"><label for="iQty">How many vouchers</label><input id="iQty" type="number" min="1" value="10"></div>
+      <div class="field"><label for="iRate">Rate per voucher</label><input id="iRate" type="number" step="0.01" min="0"></div>
+      <div class="field"><label for="iDate">Date</label><input id="iDate" type="date"></div>
+      <div class="field"><label for="iDays">Validity</label><select id="iDays">
+        <option value="7">7 days</option><option value="15">15 days</option><option value="30" selected>30 days</option>
+        <option value="60">60 days</option><option value="90">90 days</option><option value="180">180 days</option><option value="365">365 days</option>
+      </select></div>
+      <div class="field"><label for="iPlan">Plan name</label><input id="iPlan" placeholder="e.g. Home 30"></div>
+      <div class="field"><label for="iPay">Paid now (optional)</label><input id="iPay" type="number" step="0.01" min="0" placeholder="0.00"><small>Recorded as a cash payment on the same date.</small></div>
+    </div>
+    <div class="hintline" id="iHint"></div>
+    <div id="iResult" style="margin-top:12px"></div>
+  </div>
+  <footer><button class="btn ok" id="doIssue">Issue vouchers</button><button class="btn ghost" data-close>Close</button></footer>
+</div></div>
+
 <div class="modal" id="mConfirm"><div class="sheet" style="max-width:420px">
   <header><h3 id="confirmTitle">Are you sure?</h3></header>
   <div class="body"><p id="confirmText" style="font-size:14px;line-height:1.55"></p></div>
@@ -562,13 +658,15 @@ tr.is-expired td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
 const SUPABASE_URL = 'https://nayxxilobsifspqmzsre.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5heXh4aWxvYnNpZnNwcW16c3JlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU0MDAwNDQsImV4cCI6MjA5MDk3NjA0NH0.49lbgMZJiEwnsDsO98d5htlRLddVoq4H3DYCGpDR2pI';
 const T_CUST = 'billing_customers', T_VOUCH = 'vouchers', T_EXP = 'expenses';
+const T_AGENT = 'agents', T_APAY = 'agent_payments';
 const CATEGORIES = ['Internet','Electricity','Rent','Maintenance','Equipment','Salary','Other'];
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let session = null;
 
 const S = {
-  customers: [], vouchers: [], expenses: [],
+  customers: [], vouchers: [], expenses: [], agents: [], agentPays: [], agentsReady: false, sold: 'all',
+  editAgent: null, editPay: null, stmtAgent: null, lastIssue: null,
   view: 'dashboard', q: '',
   month: 'all', year: 'all',
   status: 'all', pay: 'all', plan: 'all', voucherFilter: 'all',
@@ -601,6 +699,23 @@ function daysLeft(c){
 }
 function statusOf(c){ const d = daysLeft(c); return d < 0 ? 'expired' : d <= Number(CFG.threshold) ? 'expiring' : 'active'; }
 function isPaid(c){ return Number(c.is_paid) === 1 || c.is_paid === true; }
+const isAgentSale = c => c.agent_id !== null && c.agent_id !== undefined && c.agent_id !== '';
+const agentById = id => S.agents.find(a => Number(a.id) === Number(id));
+function agentStats(id){
+  const a = agentById(id) || {};
+  const sales = S.customers.filter(c => isAgentSale(c) && Number(c.agent_id) === Number(id));
+  const pays = S.agentPays.filter(p => Number(p.agent_id) === Number(id));
+  const sold = sales.reduce((t,c) => t + num(c.price), 0);
+  const paid = pays.reduce((t,p) => t + num(p.amount), 0);
+  const opening = num(a.opening_balance), limit = num(a.credit_limit);
+  const balance = opening + sold - paid;
+  return { a, sales, pays, count: sales.length, sold, paid, opening, balance, limit,
+           available: limit > 0 ? limit - balance : null, over: limit > 0 && balance > limit };
+}
+function payTag(c){
+  if (isAgentSale(c)) return `<span class="tag t-assigned" title="Settled through the agent account">Agent · ${esc(agentById(c.agent_id)?.name || '?')}</span>`;
+  return `<span class="tag ${isPaid(c)?'t-paid':'t-unpaid'}">${isPaid(c)?'Paid':'Unpaid'}</span>`;
+}
 
 function toast(msg, kind='info'){
   const el = document.createElement('div');
@@ -679,14 +794,19 @@ async function logout(){ await sb.auth.signOut(); location.reload(); }
 /* ---------- data ---------- */
 async function loadAll(){
   try {
-    const [c, v, e] = await Promise.all([
+    const [c, v, e, ag, ap] = await Promise.all([
       api(`${T_CUST}?select=*&order=expiry_date.asc`),
       api(`${T_VOUCH}?select=*&order=created_at.desc`),
-      api(`${T_EXP}?select=*&order=expense_date.desc`)
+      api(`${T_EXP}?select=*&order=expense_date.desc`),
+      api(`${T_AGENT}?select=*&order=name.asc`).catch(() => null),
+      api(`${T_APAY}?select=*&order=pay_date.desc,id.desc`).catch(() => null)
     ]);
     S.customers = c || []; S.vouchers = v || []; S.expenses = e || [];
+    S.agentsReady = ag !== null && ap !== null;
+    S.agents = ag || []; S.agentPays = ap || [];
     refreshFilters();
     renderAll();
+    if (!S.agentsReady && !S.warnedAgents) { S.warnedAgents = true; toast('Agent tables not found. Run agents_setup.sql in Supabase first.', 'warn'); }
   } catch (err) { toast('Could not load data: ' + err.message, 'error'); }
 }
 
@@ -704,11 +824,13 @@ function periodExpenses(){ return S.expenses.filter(x => inPeriod(x.expense_date
 function visibleCustomers(){
   let list = periodCustomers();
   if (S.status !== 'all') list = list.filter(c => statusOf(c) === S.status);
-  if (S.pay !== 'all') list = list.filter(c => isPaid(c) === (S.pay === 'paid'));
+  if (S.pay !== 'all') list = list.filter(c => !isAgentSale(c) && isPaid(c) === (S.pay === 'paid'));
   if (S.plan !== 'all') list = list.filter(c => (c.plan_name || '—') === S.plan);
+  if (S.sold === 'direct') list = list.filter(c => !isAgentSale(c));
+  else if (S.sold !== 'all') list = list.filter(c => String(c.agent_id) === String(S.sold));
   if (S.q) {
     const q = S.q.toLowerCase();
-    list = list.filter(c => `${c.full_name||''} ${c.room_no||''} ${c.mobile_number||''} ${c.voucher_code||''} ${c.plan_name||''} ${c.notes||''}`.toLowerCase().includes(q));
+    list = list.filter(c => `${c.full_name||''} ${c.room_no||''} ${c.mobile_number||''} ${c.voucher_code||''} ${c.plan_name||''} ${c.notes||''} ${isAgentSale(c) ? (agentById(c.agent_id)?.name||'') : ''}`.toLowerCase().includes(q));
   }
   const { key, dir } = S.sort, m = dir === 'asc' ? 1 : -1;
   return list.sort((a,b) => {
@@ -750,26 +872,34 @@ function visibleVouchers(){
 /* ---------- money maths ---------- */
 function totals(){
   const cs = periodCustomers(), ex = periodExpenses();
-  const sales = cs.reduce((s,c) => s + num(c.price), 0);
-  const collected = cs.filter(isPaid).reduce((s,c) => s + num(c.price), 0);
-  const outstanding = sales - collected;
-  const spend = ex.reduce((s,e) => s + num(e.amount), 0);
-  const activePaid = cs.filter(c => isPaid(c) && statusOf(c) !== 'expired').reduce((s,c) => s + num(c.price), 0);
+  const direct = cs.filter(c => !isAgentSale(c));
+  const viaAgent = cs.filter(isAgentSale);
+  const sumP = list => list.reduce((t,c) => t + num(c.price), 0);
+  const agentSales = sumP(viaAgent);
+  const agentReceived = S.agentPays.filter(p => inPeriod(p.pay_date)).reduce((t,p) => t + num(p.amount), 0);
+  const agentDue = S.agents.reduce((t,a) => t + Math.max(0, agentStats(a.id).balance), 0);
+  const sales = sumP(cs);
+  const collected = sumP(direct.filter(isPaid)) + agentReceived;
+  const outstanding = sumP(direct.filter(c => !isPaid(c))) + agentDue;
+  const spend = ex.reduce((t,e) => t + num(e.amount), 0);
+  const activePaid = sumP(direct.filter(c => isPaid(c) && statusOf(c) !== 'expired')) + agentSales;
   return {
     sales, collected, outstanding, spend,
     net: collected - spend,
     profit: activePaid - spend,
     count: cs.length,
-    active: cs.filter(c => statusOf(c) === 'active').length,
-    expiring: cs.filter(c => statusOf(c) === 'expiring').length,
-    expired: cs.filter(c => statusOf(c) === 'expired').length,
-    availVouchers: S.vouchers.filter(v => (v.status||'available') === 'available').length
+    active: direct.filter(c => statusOf(c) === 'active').length,
+    expiring: direct.filter(c => statusOf(c) === 'expiring').length,
+    expired: direct.filter(c => statusOf(c) === 'expired').length,
+    availVouchers: S.vouchers.filter(v => (v.status||'available') === 'available').length,
+    agentSales, agentReceived, agentDue, agentCount: viaAgent.length
   };
 }
 
 /* ---------- rendering ---------- */
 function renderAll(){
-  renderCounts(); renderDashboard(); renderCustomers(); renderVouchers(); renderExpenses(); renderReports();
+  renderCounts(); renderDashboard(); renderCustomers(); renderVouchers(); renderExpenses(); renderReports(); renderAgentPanel();
+  if ($('#mStatement').classList.contains('on')) renderStatement();
 }
 function renderCounts(){
   const t = totals();
@@ -778,6 +908,7 @@ function renderCounts(){
   $('#cntExpired').textContent = t.expired;
   $('#cntVouchers').textContent = t.availVouchers;
   $('#cntExpenses').textContent = periodExpenses().length;
+  $('#cntAgents').textContent = S.agents.length;
   $('#periodLabel').textContent = periodText();
   $('#catPeriod').textContent = periodText();
 }
@@ -800,7 +931,8 @@ function renderDashboard(){
     kpi('Expired', t.expired, 'Plan has ended', 'bad'),
     kpi('Sales', money(t.sales), 'Every subscription in this period'),
     kpi('Collected', money(t.collected), 'Marked as paid', 'ok'),
-    kpi('Outstanding', money(t.outstanding), 'Still to collect', 'warn'),
+    kpi('Outstanding', money(t.outstanding), 'Unpaid customers + agent balances', 'warn'),
+    kpi('Agents owe you', money(t.agentDue), `${S.agents.length} agent${S.agents.length===1?'':'s'} · ${t.agentCount} vouchers in period`, 'warn'),
     kpi('Expenses', money(t.spend), 'Recorded in this period', 'bad'),
     kpi('Collected − expenses', `<span class="${t.net>=0?'pos':'neg'}">${money(t.net)}</span>`, 'Cash position', 'violet'),
     kpi('Profit', `<span class="${t.profit>=0?'pos':'neg'}">${money(t.profit)}</span>`, 'Paid and still active, less expenses', 'violet'),
@@ -812,7 +944,8 @@ function renderDashboard(){
   for (let i = 5; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth()-i, 1); keys.push(d); }
   const rows = keys.map(d => {
     const m = d.getMonth(), y = d.getFullYear();
-    const inc = S.customers.filter(c => isPaid(c) && sameMonth(c.buy_date,m,y)).reduce((s,c)=>s+num(c.price),0);
+    const inc = S.customers.filter(c => isPaid(c) && sameMonth(c.buy_date,m,y)).reduce((s,c)=>s+num(c.price),0)
+      + S.agentPays.filter(p => sameMonth(p.pay_date,m,y)).reduce((s,p)=>s+num(p.amount),0);
     const out = S.expenses.filter(e => sameMonth(e.expense_date,m,y)).reduce((s,e)=>s+num(e.amount),0);
     return { label: d.toLocaleDateString(undefined,{month:'short'}), inc, out };
   });
@@ -828,7 +961,7 @@ function renderDashboard(){
 
   // attention list: expiring soonest + unpaid
   const attention = periodCustomers()
-    .filter(c => statusOf(c) !== 'active' || !isPaid(c))
+    .filter(c => !isAgentSale(c) && (statusOf(c) !== 'active' || !isPaid(c)))
     .sort((a,b) => daysLeft(a) - daysLeft(b)).slice(0, 8);
   $('#attentionBody').innerHTML = attention.length ? attention.map(c => `
     <tr>
@@ -845,7 +978,7 @@ function renderDashboard(){
       <td class="name-cell">${esc(c.full_name)}</td><td>${esc(c.room_no)}</td>
       <td><span class="mono">${esc(c.voucher_code||'—')}</span></td>
       <td>${money(c.price)}</td>
-      <td><span class="tag ${isPaid(c)?'t-paid':'t-unpaid'}">${isPaid(c)?'Paid':'Unpaid'}</span></td>
+      <td>${payTag(c)}</td>
       <td class="dim">${fmtDate(c.buy_date)}</td><td class="dim">${fmtDate(c.expiry_date)}</td>
     </tr>`).join('')
     : `<tr><td colspan="7" class="empty"><strong>No customers in this period</strong>Add one, or widen the date filter.</td></tr>`;
@@ -872,7 +1005,7 @@ function renderCustomers(){
         <td class="dim">${esc(c.mobile_number||'—')}</td>
         <td><span class="mono">${esc(c.voucher_code||'—')}</span></td>
         <td>${money(c.price)}</td>
-        <td><button class="icon-btn" data-pay="${c.id}"><span class="tag ${isPaid(c)?'t-paid':'t-unpaid'}">${isPaid(c)?'Paid':'Unpaid'}</span></button></td>
+        <td>${isAgentSale(c) ? payTag(c) : `<button class="icon-btn" data-pay="${c.id}">${payTag(c)}</button>`}</td>
         <td class="dim">${fmtDate(c.buy_date)}</td>
         <td class="dim">${fmtDate(c.expiry_date)}</td>
         <td>${statusTag(c)}</td>
@@ -960,6 +1093,8 @@ function monthlyRows(){
     r.count++; r.sales += num(c.price); if (isPaid(c)) r.collected += num(c.price); });
   S.expenses.forEach(e => { const d = parseDate(e.expense_date); if (!d) return;
     touch(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`).spend += num(e.amount); });
+  S.agentPays.forEach(p => { const d = parseDate(p.pay_date); if (!d) return;
+    touch(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`).collected += num(p.amount); });
   return [...map.values()].sort((a,b) => b.key.localeCompare(a.key));
 }
 function renderReports(){
@@ -991,7 +1126,7 @@ function renderReports(){
       <div class="bd-track"><div class="bd-fill" style="width:${(v/maxPlan*100).toFixed(1)}%"></div></div></div>`).join('')
     : `<div class="empty"><strong>No plans yet</strong>Plan names come from the customer form.</div>`;
 
-  const debts = cs.filter(c => !isPaid(c)).sort((a,b) => num(b.price)-num(a.price));
+  const debts = cs.filter(c => !isAgentSale(c) && !isPaid(c)).sort((a,b) => num(b.price)-num(a.price));
   $('#debtBody').innerHTML = debts.length ? debts.map(c => `
     <tr><td class="name-cell">${esc(c.full_name)}</td><td>${esc(c.room_no)}</td><td class="dim">${esc(c.mobile_number||'—')}</td>
       <td style="font-weight:700">${money(c.price)}</td><td class="dim">${fmtDate(c.buy_date)}</td><td>${statusTag(c)}</td>
@@ -1000,7 +1135,7 @@ function renderReports(){
 }
 
 /* ---------- navigation ---------- */
-const VIEW_TITLES = { dashboard:'Dashboard', customers:'Customers', expiring:'Expiring soon', expired:'Expired', vouchers:'Vouchers', expenses:'Expenses', reports:'Reports', settings:'Settings' };
+const VIEW_TITLES = { dashboard:'Dashboard', customers:'Customers', expiring:'Expiring soon', expired:'Expired', vouchers:'Vouchers', agents:'Agents', expenses:'Expenses', reports:'Reports', settings:'Settings' };
 function go(view){
   S.view = view;
   const panel = ['expiring','expired'].includes(view) ? 'customers' : view;
@@ -1023,7 +1158,7 @@ function fillVoucherPicks(){
   $('#cVoucherPick').innerHTML = `<option value="">Type one manually</option>` + opts;
   $('#rVoucherPick').innerHTML = `<option value="">Keep current</option>` + opts;
 }
-function openCustomer(id = null, presetVoucher = ''){
+function openCustomer(id = null, presetVoucher = '', presetAgent = ''){
   S.editCustomer = id;
   fillVoucherPicks();
   const c = id ? S.customers.find(x => x.id === id) : null;
@@ -1039,6 +1174,10 @@ function openCustomer(id = null, presetVoucher = ''){
   $('#cPlan').value = c?.plan_name || '';
   $('#cPaid').value = String(isPaid(c || {}) && c ? 1 : c ? 0 : 1);
   $('#cNotes').value = c?.notes || '';
+  fillAgentPicks();
+  $('#cAgent').value = c ? String(c.agent_id ?? '') : String(presetAgent || '');
+  if (!c && presetAgent) { const pa = agentById(presetAgent); if (pa) $('#cPrice').value = num(pa.rate); }
+  onAgentChange(true);
   updateExpiryHint();
   openModal('mCustomer');
   setTimeout(() => $('#cName').focus(), 60);
@@ -1061,12 +1200,21 @@ async function saveCustomer(){
     is_paid: Number($('#cPaid').value),
     notes: $('#cNotes').value.trim()
   };
+  const agentId = $('#cAgent').value ? Number($('#cAgent').value) : null;
+  const ag = agentId ? agentById(agentId) : null;
+  if (agentId !== null || S.agentsReady) payload.agent_id = agentId;
+  if (ag) { payload.full_name = payload.full_name || ag.name; payload.room_no = payload.room_no || 'AGENT'; payload.is_paid = 0; }
   if (!payload.full_name || !payload.room_no) return toast('Name and room are required.', 'error');
   if (!/^\d{8}$/.test(code)) return toast('The voucher code must be exactly 8 digits.', 'error');
   if (!payload.buy_date) return toast('Pick a purchase date.', 'error');
   const clash = S.customers.find(c => c.voucher_code === code && c.id !== S.editCustomer);
   if (clash) return toast(`Voucher ${code} already belongs to ${clash.full_name}.`, 'error');
   payload.expiry_date = addDays(payload.buy_date, payload.validity_days);
+  if (ag && num(ag.credit_limit) > 0) {
+    const was = S.editCustomer ? S.customers.find(c => c.id === S.editCustomer && Number(c.agent_id) === ag.id) : null;
+    const after = agentStats(ag.id).balance - num(was?.price) + payload.price;
+    if (after > num(ag.credit_limit) && !await confirmAsk(`${ag.name} would owe ${money(after)}, above the credit limit of ${money(ag.credit_limit)}. Continue anyway?`, 'Credit limit exceeded')) return;
+  }
 
   try {
     if (S.editCustomer) await update(T_CUST, `id=eq.${S.editCustomer}`, payload);
@@ -1301,9 +1449,9 @@ const csvCell = v => `"${String(v ?? '').replace(/"/g,'""')}"`;
 function exportCustomers(){
   const rows = visibleCustomers();
   if (!rows.length) return toast('Nothing to export.', 'warn');
-  const head = ['Name','Room','Mobile','Voucher','Plan','Price','Payment','Bought','Expires','Days left','Status','Notes'];
+  const head = ['Name','Room','Mobile','Voucher','Plan','Price','Payment','Bought','Expires','Days left','Status','Notes','Sold by'];
   const body = rows.map(c => [c.full_name,c.room_no,c.mobile_number,c.voucher_code,c.plan_name,num(c.price).toFixed(2),
-    isPaid(c)?'Paid':'Unpaid',c.buy_date,c.expiry_date,daysLeft(c),statusOf(c),c.notes].map(csvCell).join(','));
+    isPaid(c)?'Paid':'Unpaid',c.buy_date,c.expiry_date,daysLeft(c),statusOf(c),c.notes,isAgentSale(c)?(agentById(c.agent_id)?.name||'Agent'):'Direct'].map(csvCell).join(','));
   downloadFile(`skybird_customers_${todayISO()}.csv`, [head.join(','), ...body].join('\n'));
   toast('Customers exported.', 'ok');
 }
@@ -1336,7 +1484,7 @@ function exportMonthly(){
 }
 function backup(){
   downloadFile(`skybird_backup_${todayISO()}.json`,
-    JSON.stringify({ exported_at:new Date().toISOString(), customers:S.customers, vouchers:S.vouchers, expenses:S.expenses }, null, 2),
+    JSON.stringify({ exported_at:new Date().toISOString(), customers:S.customers, vouchers:S.vouchers, expenses:S.expenses, agents:S.agents, agent_payments:S.agentPays }, null, 2),
     'application/json');
   toast('Backup downloaded.', 'ok');
 }
@@ -1347,15 +1495,6 @@ function saveCfg(){ localStorage.setItem('skybird_cfg', JSON.stringify(CFG)); }
 function loadSettingsForm(){
   $('#setTheme').value = CFG.theme; $('#setCurrency').value = CFG.currency;
   $('#setThreshold').value = CFG.threshold; $('#setDial').value = CFG.dial; $('#setTemplate').value = CFG.template;
-  renderAgents();
-}
-function renderAgents(){
-  const list = JSON.parse(localStorage.getItem('skybird_agents') || '[]');
-  $('#agentList').innerHTML = list.length ? list.map((a,i) => `
-    <div style="display:flex;align-items:center;gap:10px;background:var(--panel-2);border:1px solid var(--border);border-radius:11px;padding:10px 12px">
-      <div><strong>${esc(a.name)}</strong><div class="dim" style="font-size:12px">${esc(a.contact||'')}</div></div>
-      <button class="icon-btn danger" style="margin-left:auto" data-agent="${i}">Remove</button>
-    </div>`).join('') : '<div class="dim" style="font-size:13px">No staff saved on this device yet.</div>';
 }
 
 /* ---------- filters UI ---------- */
@@ -1372,6 +1511,11 @@ function refreshFilters(){
   pSel.innerHTML = '<option value="all">Any plan</option>' + [...plans].sort().map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
   pSel.value = [...plans].includes(pcur) ? pcur : 'all';
   if (pSel.value === 'all') S.plan = 'all';
+  const sSel = $('#fSold'), scur = String(S.sold);
+  sSel.innerHTML = '<option value="all">All sales</option><option value="direct">Direct only</option>' +
+    S.agents.map(a => `<option value="${a.id}">Agent: ${esc(a.name)}</option>`).join('');
+  sSel.value = [...sSel.options].some(o => o.value === scur) ? scur : 'all';
+  S.sold = sSel.value;
 }
 
 /* ---------- static UI wiring ---------- */
@@ -1439,11 +1583,13 @@ function buildStaticUI(){
     else if (b.dataset.vassign) openCustomer(null, b.dataset.vassign);
     else if (b.dataset.vdel) deleteVoucher(b.dataset.vdel);
     else if (b.dataset.vfree) freeVoucher(b.dataset.vfree);
-    else if (b.dataset.agent !== undefined && b.dataset.agent !== '') {
-      const list = JSON.parse(localStorage.getItem('skybird_agents') || '[]');
-      list.splice(Number(b.dataset.agent), 1);
-      localStorage.setItem('skybird_agents', JSON.stringify(list)); renderAgents();
-    }
+    else if (b.dataset.astmt) openStatement(Number(b.dataset.astmt));
+    else if (b.dataset.apay) openAgentPay(Number(b.dataset.apay));
+    else if (b.dataset.asell) openIssue(Number(b.dataset.asell));
+    else if (b.dataset.aedit) openAgent(Number(b.dataset.aedit));
+    else if (b.dataset.adel) deleteAgent(Number(b.dataset.adel));
+    else if (b.dataset.pedit) openAgentPay(null, Number(b.dataset.pedit));
+    else if (b.dataset.pdel) deleteAgentPay(Number(b.dataset.pdel));
   });
 
   $('#selAll').onchange = e => {
@@ -1501,13 +1647,7 @@ function buildStaticUI(){
     $('#newPass').value = ''; $('#newPass2').value = '';
     toast('Password changed.', 'ok');
   };
-  $('#addAgent').onclick = () => {
-    const name = $('#agentName').value.trim(), contact = $('#agentPhone').value.trim();
-    if (!name) return toast('Enter a name.', 'error');
-    const list = JSON.parse(localStorage.getItem('skybird_agents') || '[]');
-    list.push({ name, contact }); localStorage.setItem('skybird_agents', JSON.stringify(list));
-    $('#agentName').value = ''; $('#agentPhone').value = ''; renderAgents();
-  };
+  wireAgents();
 }
 
 async function deleteVoucher(code){
@@ -1519,6 +1659,337 @@ async function freeVoucher(code){
   try { await update(T_VOUCH, `voucher_code=eq.${encodeURIComponent(code)}`, { status:'available', assigned_at:null });
     toast('Voucher is available again.', 'ok'); await loadAll(); }
   catch (err) { toast('Could not update: ' + err.message, 'error'); }
+}
+
+/* ---------- agents: accounts, credit, payments, statements ---------- */
+function waNum(m){
+  let n = String(m || '').replace(/\D/g,''); if (!n) return null;
+  if (n.startsWith('00')) n = n.slice(2); else if (n.startsWith('0')) n = CFG.dial + n.slice(1); else if (n.length <= 9) n = CFG.dial + n;
+  return n;
+}
+function needAgentTables(){
+  if (S.agentsReady) return false;
+  toast('Run agents_setup.sql in Supabase first, then refresh.', 'error'); return true;
+}
+function agentOptions(sel){
+  return S.agents.map(a => `<option value="${a.id}" ${Number(sel)===a.id?'selected':''}>${esc(a.name)}${a.active===false?' (inactive)':''}</option>`).join('');
+}
+function fillAgentPicks(){
+  $('#cAgent').innerHTML = '<option value="">Direct sale (no agent)</option>' +
+    S.agents.map(a => `<option value="${a.id}">${esc(a.name)} · ${esc(money(a.rate))}${a.active===false?' (inactive)':''}</option>`).join('');
+}
+function onAgentChange(keepPrice){
+  const id = $('#cAgent').value, a = id ? agentById(id) : null, wasAgent = $('#cPaid').disabled;
+  $('#cPaid').disabled = !!a;
+  if (a) {
+    $('#cPaid').value = '0';
+    if (!keepPrice) $('#cPrice').value = num(a.rate);
+    const st = agentStats(a.id);
+    $('#cAgentHint').textContent = `Billed to ${a.name}'s account at ${money(a.rate)}. Balance now ${money(st.balance)}. Name and room are optional.`;
+  } else {
+    if (wasAgent) $('#cPaid').value = '1';
+    $('#cAgentHint').textContent = '';
+  }
+}
+
+function renderAgentPanel(){
+  const body = $('#agentBody'); if (!body) return;
+  const q = (S.q || '').toLowerCase();
+  const stats = S.agents.map(a => agentStats(a.id));
+  const list = S.agents.filter(a => !q || `${a.name} ${a.phone||''} ${a.notes||''}`.toLowerCase().includes(q));
+  const totSold = stats.reduce((t,x) => t + x.sold, 0), totPaid = stats.reduce((t,x) => t + x.paid, 0);
+  const totDue = stats.reduce((t,x) => t + x.balance, 0), totCount = stats.reduce((t,x) => t + x.count, 0);
+  $('#agentKpis').innerHTML = [
+    kpi('Agents', S.agents.length, `${S.agents.filter(a => a.active !== false).length} active`),
+    kpi('Vouchers sold', totCount, 'Through agents', 'info'),
+    kpi('Billed to agents', money(totSold), 'At agent rates'),
+    kpi('Received', money(totPaid), 'Payments from agents', 'ok'),
+    kpi('Still owed', money(totDue), 'Includes opening balances', 'warn')
+  ].join('');
+  body.innerHTML = list.length ? list.map(a => {
+    const st = agentStats(a.id);
+    const limit = st.limit > 0
+      ? (st.over ? `${money(st.limit)} <span class="tag t-expired">Over limit</span>` : `${money(st.limit)} <span class="dim">(${money(st.available)} left)</span>`)
+      : '<span class="dim">No limit</span>';
+    return `<tr>
+      <td class="name-cell">${esc(a.name)}${a.active===false?' <span class="tag t-expired">Inactive</span>':''}</td>
+      <td class="dim">${esc(a.phone||'—')}</td>
+      <td>${money(a.rate)}</td>
+      <td>${st.count}</td>
+      <td>${money(st.sold)}</td>
+      <td>${money(st.paid)}</td>
+      <td style="font-weight:800">${money(st.balance)}</td>
+      <td>${limit}</td>
+      <td><div class="row-actions">
+        <button class="icon-btn" data-astmt="${a.id}">Statement</button>
+        <button class="icon-btn" data-asell="${a.id}">Sell</button>
+        <button class="icon-btn" data-apay="${a.id}">Payment</button>
+        <button class="icon-btn" data-aedit="${a.id}">Edit</button>
+        <button class="icon-btn danger" data-adel="${a.id}">Delete</button>
+      </div></td></tr>`;
+  }).join('') : `<tr><td colspan="9" class="empty"><strong>${S.agentsReady ? 'No agents yet' : 'Agent tables are not set up'}</strong>${S.agentsReady ? 'Add your first agent to start selling vouchers through them.' : 'Run agents_setup.sql in the Supabase SQL editor, then refresh.'}</td></tr>`;
+  $('#agentFoot').textContent = `${list.length} agent${list.length===1?'':'s'} · balance = opening balance + vouchers sold − payments received`;
+}
+
+/* agent CRUD */
+function openAgent(id = null){
+  if (needAgentTables()) return;
+  S.editAgent = id;
+  const a = id ? agentById(id) : null;
+  $('#mAgentTitle').textContent = a ? 'Edit agent' : 'Add agent';
+  $('#aName').value = a?.name || ''; $('#aPhone').value = a?.phone || '';
+  $('#aRate').value = a ? num(a.rate) : 35; $('#aLimit').value = a ? num(a.credit_limit) : 0;
+  $('#aOpen').value = a ? num(a.opening_balance) : 0;
+  $('#aActive').value = a && a.active === false ? '0' : '1';
+  $('#aNotes').value = a?.notes || '';
+  openModal('mAgent'); setTimeout(() => $('#aName').focus(), 60);
+}
+async function saveAgent(){
+  const body = {
+    name: $('#aName').value.trim(), phone: $('#aPhone').value.trim(),
+    rate: num($('#aRate').value), credit_limit: num($('#aLimit').value),
+    opening_balance: num($('#aOpen').value), active: $('#aActive').value === '1',
+    notes: $('#aNotes').value.trim()
+  };
+  if (!body.name) return toast('Enter the agent name.', 'error');
+  if (!(body.rate > 0)) return toast('The rate must be more than zero.', 'error');
+  try {
+    if (S.editAgent) await update(T_AGENT, `id=eq.${S.editAgent}`, body); else await insert(T_AGENT, body);
+    closeModal('mAgent'); toast(S.editAgent ? 'Agent updated.' : 'Agent added.', 'ok'); await loadAll();
+  } catch (err) { toast('Could not save: ' + err.message, 'error'); }
+}
+async function deleteAgent(id){
+  const st = agentStats(id); if (!st.a.id) return;
+  if (st.count || st.pays.length) return toast('This agent has sales or payments. Set the agent to Inactive instead of deleting.', 'warn');
+  if (!await confirmAsk(`${st.a.name} will be removed.`, 'Delete this agent?')) return;
+  try { await remove(T_AGENT, `id=eq.${id}`); toast('Agent deleted.', 'ok'); await loadAll(); }
+  catch (err) { toast('Could not delete: ' + err.message, 'error'); }
+}
+
+/* payments */
+function updatePayHint(){
+  const id = $('#pAgent').value; if (!id) { $('#pHint').textContent = ''; return; }
+  const st = agentStats(id);
+  $('#pHint').textContent = `${st.a.name} currently owes ${money(st.balance)}.`;
+}
+function openAgentPay(agentId = null, payId = null){
+  if (needAgentTables()) return;
+  if (!S.agents.length) return toast('Add an agent first.', 'warn');
+  S.editPay = payId;
+  const p = payId ? S.agentPays.find(x => x.id === payId) : null;
+  const aid = p ? p.agent_id : (agentId || S.agents[0].id);
+  $('#mPayTitle').textContent = p ? 'Edit agent payment' : 'Record agent payment';
+  $('#pAgent').innerHTML = agentOptions(aid); $('#pAgent').value = String(aid);
+  const bal = agentStats(aid).balance;
+  $('#pAmount').value = p ? num(p.amount) : (bal > 0 ? bal : '');
+  $('#pDate').value = p ? String(p.pay_date).slice(0,10) : todayISO();
+  $('#pMethod').value = p?.method || 'Cash'; $('#pNotes').value = p?.notes || '';
+  updatePayHint(); openModal('mAgentPay'); setTimeout(() => $('#pAmount').focus(), 60);
+}
+async function savePay(){
+  const body = { agent_id: Number($('#pAgent').value), amount: num($('#pAmount').value),
+    pay_date: $('#pDate').value, method: $('#pMethod').value, notes: $('#pNotes').value.trim() };
+  if (!body.agent_id) return toast('Pick an agent.', 'error');
+  if (!(body.amount > 0)) return toast('The amount must be more than zero.', 'error');
+  if (!body.pay_date) return toast('Pick a date.', 'error');
+  try {
+    if (S.editPay) await update(T_APAY, `id=eq.${S.editPay}`, body); else await insert(T_APAY, body);
+    closeModal('mAgentPay'); toast('Payment saved.', 'ok'); await loadAll();
+  } catch (err) { toast('Could not save: ' + err.message, 'error'); }
+}
+async function deleteAgentPay(id){
+  const p = S.agentPays.find(x => x.id === id); if (!p) return;
+  if (!await confirmAsk(`The payment of ${money(p.amount)} on ${fmtDate(p.pay_date)} will be removed from the account.`, 'Delete this payment?')) return;
+  try { await remove(T_APAY, `id=eq.${id}`); toast('Payment deleted.', 'ok'); await loadAll(); }
+  catch (err) { toast('Could not delete: ' + err.message, 'error'); }
+}
+
+/* sell vouchers to an agent in bulk */
+function availableVouchers(){ return S.vouchers.filter(v => (v.status||'available') === 'available'); }
+function openIssue(agentId = null){
+  if (needAgentTables()) return;
+  if (!S.agents.length) return toast('Add an agent first.', 'warn');
+  const aid = agentId || S.agents.find(a => a.active !== false)?.id || S.agents[0].id;
+  $('#iAgent').innerHTML = agentOptions(aid); $('#iAgent').value = String(aid);
+  $('#iQty').value = 10; $('#iDate').value = todayISO(); $('#iDays').value = '30';
+  $('#iPlan').value = ''; $('#iPay').value = ''; $('#iResult').innerHTML = '';
+  onIssueChange(true); openModal('mIssue');
+}
+function onIssueChange(setRate){
+  const a = agentById($('#iAgent').value); if (!a) return;
+  if (setRate) $('#iRate').value = num(a.rate);
+  const qty = Math.max(0, Number($('#iQty').value) || 0), rate = num($('#iRate').value), st = agentStats(a.id);
+  const avail = availableVouchers().length, total = qty * rate;
+  let msg = `${avail} vouchers available · bill ${money(total)} · balance after sale ${money(st.balance + total)}`;
+  if (st.limit > 0) msg += ` · credit limit ${money(st.limit)}`;
+  $('#iHint').textContent = msg;
+}
+async function issueVouchers(){
+  const a = agentById($('#iAgent').value); if (!a) return toast('Pick an agent.', 'error');
+  const qty = Math.floor(Number($('#iQty').value) || 0), rate = num($('#iRate').value);
+  const date = $('#iDate').value, days = Number($('#iDays').value), pay = num($('#iPay').value);
+  if (qty < 1) return toast('Enter how many vouchers.', 'error');
+  if (!(rate > 0)) return toast('Enter the rate per voucher.', 'error');
+  if (!date) return toast('Pick a date.', 'error');
+  const pool = availableVouchers();
+  if (qty > pool.length) return toast(`Only ${pool.length} vouchers are available. Import or generate more first.`, 'error');
+  const st = agentStats(a.id), after = st.balance + qty * rate;
+  if (st.limit > 0 && after > st.limit && !await confirmAsk(`${a.name} would owe ${money(after)}, above the credit limit of ${money(st.limit)}. Continue anyway?`, 'Credit limit exceeded')) return;
+  const picks = pool.slice(0, qty), codes = picks.map(v => v.voucher_code), expiry = addDays(date, days);
+  const rows = codes.map(code => ({
+    full_name: a.name, room_no: 'AGENT', mobile_number: a.phone || '0', voucher_code: code, price: rate,
+    buy_date: date, expiry_date: expiry, validity_days: days, plan_name: $('#iPlan').value.trim(),
+    is_paid: 0, notes: 'Issued to agent', agent_id: a.id
+  }));
+  $('#doIssue').disabled = true;
+  try {
+    await insert(T_CUST, rows, 'return=minimal');
+    try { await update(T_VOUCH, `voucher_code=in.(${codes.join(',')})`, { status:'assigned', assigned_at:new Date().toISOString() }); } catch(e){}
+    if (pay > 0) await insert(T_APAY, { agent_id: a.id, amount: pay, pay_date: date, method: 'Cash', notes: 'Paid on issue' }, 'return=minimal');
+    S.lastIssue = { agent: a, codes, rate, total: qty * rate };
+    $('#iResult').innerHTML = `
+      <div class="hintline" style="color:var(--ok)">Issued ${qty} voucher${qty===1?'':'s'} to ${esc(a.name)} · billed ${money(qty*rate)}${pay>0?` · received ${money(pay)}`:''}.</div>
+      <textarea id="iCodes" rows="4" readonly style="width:100%;margin-top:8px">${esc(codes.join('\n'))}</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+        <button class="btn ghost sm" id="iCopy">Copy codes</button>
+        <button class="btn ghost sm" id="iWa">Send codes on WhatsApp</button>
+        <button class="btn ghost sm" id="iStmt">Open statement</button>
+      </div>`;
+    $('#iCopy').onclick = async () => { try { await navigator.clipboard.writeText(codes.join('\n')); toast('Codes copied.', 'ok'); } catch(e){ $('#iCodes').select(); document.execCommand('copy'); } };
+    $('#iWa').onclick = () => {
+      const n = waNum(a.phone); if (!n) return toast('This agent has no mobile number.', 'warn');
+      const msg = `Skybird WiFi vouchers (${qty}) · ${fmtDate(date)} · ${days} days\n${codes.join('\n')}`;
+      window.open(`https://wa.me/${n}?text=${encodeURIComponent(msg)}`, '_blank');
+    };
+    $('#iStmt').onclick = () => { closeModal('mIssue'); openStatement(a.id); };
+    toast('Vouchers issued to agent.', 'ok');
+    await loadAll();
+    onIssueChange(false);
+  } catch (err) { toast('Could not issue vouchers: ' + err.message, 'error'); }
+  finally { $('#doIssue').disabled = false; }
+}
+
+/* statement (credit and payment sheet) */
+function buildStatement(id, from, to, group){
+  const st = agentStats(id);
+  const entries = [
+    ...st.sales.map(c => ({ date: String(c.buy_date).slice(0,10), kind:'sale', id:c.id, ref:c.voucher_code,
+      detail: `Voucher ${c.voucher_code}${c.plan_name ? ' · ' + c.plan_name : ''}`, debit: num(c.price), credit: 0 })),
+    ...st.pays.map(p => ({ date: String(p.pay_date).slice(0,10), kind:'pay', id:p.id,
+      detail: `Payment${p.method ? ' · ' + p.method : ''}${p.notes ? ' · ' + p.notes : ''}`, debit: 0, credit: num(p.amount) }))
+  ].sort((x,y) => x.date.localeCompare(y.date) || (x.kind === y.kind ? x.id - y.id : x.kind === 'sale' ? -1 : 1));
+  let bal = st.opening;
+  entries.filter(e => from && e.date < from).forEach(e => { bal += e.debit - e.credit; });
+  const bf = bal;
+  let rows = entries.filter(e => (!from || e.date >= from) && (!to || e.date <= to));
+  rows.forEach(e => { bal += e.debit - e.credit; e.balance = bal; });
+  if (group) {
+    const out = [];
+    rows.forEach(e => {
+      const last = out[out.length - 1];
+      if (e.kind === 'sale' && last && last.kind === 'sale' && last.date === e.date) {
+        last.debit += e.debit; last.n++; last.codes.push(e.ref); last.balance = e.balance;
+      } else out.push({ ...e, n: 1, codes: [e.ref] });
+    });
+    out.forEach(e => { if (e.kind === 'sale' && e.n > 1) e.detail = `${e.n} vouchers · ${e.codes.join(', ')}`; });
+    rows = out;
+  }
+  return { st, bf, rows, closing: bal,
+    debit: rows.reduce((t,e) => t + e.debit, 0), credit: rows.reduce((t,e) => t + e.credit, 0),
+    vouchers: entries.filter(e => e.kind === 'sale' && (!from || e.date >= from) && (!to || e.date <= to)).length };
+}
+function currentStatement(){
+  return buildStatement(S.stmtAgent, $('#sFrom').value, $('#sTo').value, $('#sGroup').checked);
+}
+function openStatement(id){
+  if (needAgentTables()) return;
+  S.stmtAgent = id; $('#sFrom').value = ''; $('#sTo').value = ''; $('#sGroup').checked = false;
+  renderStatement(); openModal('mStatement');
+}
+function renderStatement(){
+  const a = agentById(S.stmtAgent); if (!a) return;
+  const b = currentStatement(), st = b.st;
+  $('#stTitle').textContent = `Statement · ${a.name}`;
+  $('#stHead').textContent = `${a.phone || 'No mobile'} · rate ${money(a.rate)} per voucher · ${st.limit > 0 ? 'credit limit ' + money(st.limit) : 'no credit limit'}`;
+  $('#stKpis').innerHTML = [
+    kpi('Brought forward', money(b.bf), $('#sFrom').value ? 'Before ' + fmtDate($('#sFrom').value) : 'Opening balance'),
+    kpi('Vouchers sold', b.vouchers, money(b.debit), 'info'),
+    kpi('Payments received', money(b.credit), 'In this statement', 'ok'),
+    kpi('Balance due', money(b.closing), st.limit > 0 ? (st.over ? 'Over the credit limit' : `${money(st.available)} credit left`) : 'Closing balance', st.over ? 'bad' : 'warn')
+  ].join('');
+  const brought = `<tr><td class="dim">—</td><td class="dim">Brought forward</td><td></td><td></td><td style="text-align:right;font-weight:700">${money(b.bf)}</td><td></td></tr>`;
+  $('#stBody').innerHTML = brought + (b.rows.length ? b.rows.map(e => `
+    <tr>
+      <td class="dim">${fmtDate(e.date)}</td>
+      <td>${e.kind === 'pay' ? '<span class="tag t-paid">Payment</span> ' : ''}${esc(e.detail)}</td>
+      <td style="text-align:right">${e.debit ? money(e.debit) : ''}</td>
+      <td style="text-align:right">${e.credit ? money(e.credit) : ''}</td>
+      <td style="text-align:right;font-weight:700">${money(e.balance)}</td>
+      <td>${e.kind === 'pay' ? `<div class="row-actions"><button class="icon-btn" data-pedit="${e.id}">Edit</button><button class="icon-btn danger" data-pdel="${e.id}">Delete</button></div>` : ''}</td>
+    </tr>`).join('') : `<tr><td colspan="6" class="empty"><strong>No activity in this range</strong>Change the dates or sell vouchers to this agent.</td></tr>`) +
+    `<tr><td></td><td style="font-weight:800">Totals</td><td style="text-align:right;font-weight:800">${money(b.debit)}</td><td style="text-align:right;font-weight:800">${money(b.credit)}</td><td style="text-align:right;font-weight:800">${money(b.closing)}</td><td></td></tr>`;
+}
+function printStatement(){
+  const a = agentById(S.stmtAgent); if (!a) return;
+  const b = currentStatement(), from = $('#sFrom').value, to = $('#sTo').value;
+  const rng = from || to ? `${from ? fmtDate(from) : 'start'} to ${to ? fmtDate(to) : 'today'}` : 'All activity';
+  const w = window.open('', '_blank', 'width=900,height=800');
+  const rows = b.rows.map(e => `<tr><td>${esc(fmtDate(e.date))}</td><td>${esc(e.detail)}</td><td class="r">${e.debit ? esc(money(e.debit)) : ''}</td><td class="r">${e.credit ? esc(money(e.credit)) : ''}</td><td class="r b">${esc(money(e.balance))}</td></tr>`).join('');
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Statement ${esc(a.name)}</title>
+  <style>body{font-family:Inter,Segoe UI,sans-serif;padding:28px;color:#111}h1{font-size:20px;margin:0}p{margin:3px 0;color:#555;font-size:13px}
+  table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12.5px}th,td{padding:6px 8px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}
+  th{background:#f3f4f6}.r{text-align:right}.b{font-weight:700}.sum{display:flex;gap:26px;margin-top:16px;font-size:13px;flex-wrap:wrap}.sum div span{display:block;color:#666;font-size:11px;text-transform:uppercase}
+  .tot td{font-weight:800;border-top:2px solid #111}</style>
+  <h1>Skybird WiFi · Agent statement</h1>
+  <p><strong>${esc(a.name)}</strong> · ${esc(a.phone || '')}</p><p>${esc(rng)} · rate ${esc(money(a.rate))} per voucher${b.st.limit > 0 ? ' · credit limit ' + esc(money(b.st.limit)) : ''} · printed ${esc(fmtDate(todayISO()))}</p>
+  <div class="sum"><div><span>Brought forward</span>${esc(money(b.bf))}</div><div><span>Vouchers sold</span>${b.vouchers} (${esc(money(b.debit))})</div><div><span>Payments received</span>${esc(money(b.credit))}</div><div><span>Balance due</span><strong>${esc(money(b.closing))}</strong></div></div>
+  <table><thead><tr><th>Date</th><th>Details</th><th class="r">Sold</th><th class="r">Paid</th><th class="r">Balance</th></tr></thead><tbody>
+  <tr><td></td><td>Brought forward</td><td></td><td></td><td class="r b">${esc(money(b.bf))}</td></tr>${rows}
+  <tr class="tot"><td></td><td>Totals</td><td class="r">${esc(money(b.debit))}</td><td class="r">${esc(money(b.credit))}</td><td class="r">${esc(money(b.closing))}</td></tr></tbody></table>
+  <script>window.onload=()=>window.print()<\/script>`);
+  w.document.close();
+}
+function exportStatement(){
+  const a = agentById(S.stmtAgent); if (!a) return;
+  const b = currentStatement();
+  const head = ['Date','Details','Sold (debit)','Paid (credit)','Balance'];
+  const lines = [['', 'Brought forward', '', '', b.bf.toFixed(2)],
+    ...b.rows.map(e => [e.date, e.detail, e.debit ? e.debit.toFixed(2) : '', e.credit ? e.credit.toFixed(2) : '', e.balance.toFixed(2)]),
+    ['', 'Totals', b.debit.toFixed(2), b.credit.toFixed(2), b.closing.toFixed(2)]].map(r => r.map(csvCell).join(','));
+  downloadFile(`statement_${a.name.replace(/\W+/g,'_')}_${todayISO()}.csv`, [head.join(','), ...lines].join('\n'));
+  toast('Statement exported.', 'ok');
+}
+function waStatement(){
+  const a = agentById(S.stmtAgent); if (!a) return;
+  const n = waNum(a.phone); if (!n) return toast('This agent has no mobile number.', 'warn');
+  const st = agentStats(a.id);
+  const msg = `Hello ${a.name}, your Skybird WiFi account: ${st.count} vouchers billed ${money(st.sold)}, payments received ${money(st.paid)}. Balance due: ${money(st.balance)}. Please arrange payment. Thank you.`;
+  window.open(`https://wa.me/${n}?text=${encodeURIComponent(msg)}`, '_blank');
+}
+function exportAgents(){
+  if (!S.agents.length) return toast('Nothing to export.', 'warn');
+  const head = ['Agent','Mobile','Rate','Vouchers','Billed','Received','Opening balance','Balance due','Credit limit','Status'];
+  const body = S.agents.map(a => { const st = agentStats(a.id);
+    return [a.name, a.phone, num(a.rate).toFixed(2), st.count, st.sold.toFixed(2), st.paid.toFixed(2), st.opening.toFixed(2), st.balance.toFixed(2), st.limit.toFixed(2), a.active === false ? 'Inactive' : 'Active'].map(csvCell).join(','); });
+  downloadFile(`skybird_agents_${todayISO()}.csv`, [head.join(','), ...body].join('\n'));
+  toast('Agent summary exported.', 'ok');
+}
+function wireAgents(){
+  $('#btnAddAgent').onclick = () => openAgent();
+  $('#btnIssue').onclick = () => openIssue();
+  $('#btnAgentPay').onclick = () => openAgentPay();
+  $('#btnExportAgents').onclick = exportAgents;
+  $('#saveAgent').onclick = saveAgent;
+  $('#savePay').onclick = savePay;
+  $('#pAgent').onchange = updatePayHint;
+  $('#doIssue').onclick = issueVouchers;
+  $('#iAgent').onchange = () => onIssueChange(true);
+  $('#iQty').oninput = () => onIssueChange(false); $('#iRate').oninput = () => onIssueChange(false);
+  ['#sFrom','#sTo','#sGroup'].forEach(id => $(id).onchange = renderStatement);
+  $('#stPrint').onclick = printStatement; $('#stCsv').onclick = exportStatement; $('#stWa').onclick = waStatement;
+  $('#stPay').onclick = () => openAgentPay(S.stmtAgent);
+  $('#cAgent').onchange = () => onAgentChange(false);
+  $('#fSold').onchange = e => { S.sold = e.target.value; renderCustomers(); };
 }
 
 /* ---------- start ---------- */
