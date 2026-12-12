@@ -389,7 +389,7 @@ tr.is-expired td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
         <h2>Sold to customers</h2>
         <div class="tbl-wrap">
           <table>
-            <thead><tr><th>Customer</th><th>Room</th><th>Mobile</th><th>Voucher</th><th>Sold</th><th>Expires</th><th>Status</th><th>Sale price</th><th style="min-width:210px">Actions</th></tr></thead>
+            <thead><tr><th>Customer</th><th>Room</th><th>Mobile</th><th>Voucher</th><th>Sold</th><th>Expires</th><th>Status</th><th>Sale price</th><th>Customer paid</th><th style="min-width:210px">Actions</th></tr></thead>
             <tbody id="ahSold"></tbody>
           </table>
         </div>
@@ -682,6 +682,7 @@ tr.is-expired td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
       <div class="field"><label for="slRoom">Room</label><input id="slRoom" placeholder="e.g. 204"></div>
       <div class="field"><label for="slMobile">Customer mobile</label><input id="slMobile" placeholder="05xxxxxxxx"></div>
       <div class="field"><label for="slPrice">Sale price</label><input id="slPrice" type="number" step="0.01" min="0" placeholder="0.00"></div>
+      <div class="field"><label for="slPaid">Customer payment</label><select id="slPaid"><option value="1">Customer paid me</option><option value="0">Not paid yet</option></select><small>For your own records. Your account with admin is not affected.</small></div>
     </div>
     <div class="field"><label for="slNotes">Notes</label><textarea id="slNotes" rows="2" placeholder="Optional"></textarea></div>
     <div class="hintline" id="slHint"></div>
@@ -760,8 +761,10 @@ function agentStats(id){
   const stockRows = sales.filter(c => !c.agent_sold_at), soldRows = sales.filter(c => c.agent_sold_at);
   const retail = soldRows.reduce((t,c) => t + num(c.retail_price), 0);
   const margin = soldRows.reduce((t,c) => t + num(c.retail_price) - num(c.price), 0);
+  const unpaidRows = soldRows.filter(c => !c.customer_paid);
+  const custUnpaid = unpaidRows.length, custUnpaidAmt = unpaidRows.reduce((t,c) => t + num(c.retail_price), 0);
   return { a, sales, pays, count: sales.length, sold, paid, opening, balance, limit,
-           stock: stockRows.length, soldOut: soldRows.length, stockRows, soldRows, retail, margin,
+           stock: stockRows.length, soldOut: soldRows.length, stockRows, soldRows, retail, margin, custUnpaid, custUnpaidAmt,
            available: limit > 0 ? limit - balance : null, over: limit > 0 && balance > limit };
 }
 const salePrice = c => (isAgentSale(c) && c.retail_price !== null && c.retail_price !== undefined && c.retail_price !== '') ? c.retail_price : c.price;
@@ -1075,7 +1078,7 @@ function renderCustomers(){
         <td>${esc(c.room_no)}</td>
         <td class="dim">${esc(c.mobile_number||'—')}</td>
         <td><span class="mono">${esc(c.voucher_code||'—')}</span></td>
-        <td>${money(c.price)}${isAgentSale(c) && c.agent_sold_at && c.retail_price != null ? `<div class="dim" style="font-size:11.5px">sold ${money(c.retail_price)}</div>` : ''}</td>
+        <td>${money(c.price)}${isAgentSale(c) && c.agent_sold_at && c.retail_price != null ? `<div class="dim" style="font-size:11.5px">sold ${money(c.retail_price)} · customer ${c.customer_paid ? 'paid' : 'unpaid'}</div>` : ''}</td>
         <td>${isAgentSale(c) ? payTag(c) : `<button class="icon-btn" data-pay="${c.id}">${payTag(c)}</button>`}</td>
         <td class="dim">${fmtDate(c.buy_date)}</td>
         <td class="dim">${fmtDate(c.expiry_date)}</td>
@@ -1654,6 +1657,7 @@ function buildStaticUI(){
     else if (b.dataset.vassign) openCustomer(null, b.dataset.vassign);
     else if (b.dataset.vdel) deleteVoucher(b.dataset.vdel);
     else if (b.dataset.vfree) freeVoucher(b.dataset.vfree);
+    else if (b.dataset.cpaid) toggleCustomerPaid(Number(b.dataset.cpaid));
     else if (b.dataset.sell) openSale(Number(b.dataset.sell));
     else if (b.dataset.astmt) openStatement(Number(b.dataset.astmt));
     else if (b.dataset.apay) openAgentPay(Number(b.dataset.apay));
@@ -1787,7 +1791,7 @@ function renderAgentPanel(){
       <td class="name-cell">${esc(a.name)}${a.active===false?' <span class="tag t-expired">Inactive</span>':''}<div class="dim" style="font-size:11.5px">${a.login_email ? 'Login: ' + esc(a.login_email) : 'No login'}</div></td>
       <td class="dim">${esc(a.phone||'—')}</td>
       <td>${money(a.rate)}</td>
-      <td>${st.count}<div class="dim" style="font-size:11.5px">${st.stock} in stock · ${st.soldOut} sold</div></td>
+      <td>${st.count}<div class="dim" style="font-size:11.5px">${st.stock} in stock · ${st.soldOut} sold · ${st.custUnpaid} unpaid by customers</div></td>
       <td>${money(st.sold)}</td>
       <td>${money(st.paid)}</td>
       <td style="font-weight:800">${money(st.balance)}</td>
@@ -2101,6 +2105,7 @@ function renderAgentHome(){
     kpi('Sold', st.soldOut, 'Vouchers sold to customers', 'ok'),
     kpi('My sales', money(st.retail), 'Total sale price'),
     kpi('My margin', `<span class="${st.margin>=0?'pos':'neg'}">${money(st.margin)}</span>`, 'Sale price minus my cost', 'violet'),
+    kpi('Customers owe me', money(st.custUnpaidAmt), `${st.custUnpaid} sale${st.custUnpaid===1?'':'s'} not paid yet`, 'warn'),
     kpi('I owe', money(st.balance), st.limit > 0 ? (st.over ? 'Over my credit limit' : `${money(st.available)} credit left`) : 'Current balance', st.over ? 'bad' : 'warn'),
     kpi('Paid so far', money(st.paid), 'Payments to admin', 'ok')
   ].join('');
@@ -2120,12 +2125,13 @@ function renderAgentHome(){
       <td><span class="mono">${esc(c.voucher_code)}</span></td>
       <td class="dim">${fmtDate(c.agent_sold_at)}</td><td class="dim">${fmtDate(c.expiry_date)}</td>
       <td>${statusTag(c)}</td><td>${money(c.retail_price)}</td>
+      <td><button class="icon-btn" data-cpaid="${c.id}" title="Tap to change">${custPaidTag(c)}</button></td>
       <td><div class="row-actions">
         <button class="icon-btn" data-sell="${c.id}">Edit</button>
         <button class="icon-btn" data-wa="${c.id}">WhatsApp</button>
         <button class="icon-btn" data-receipt="${c.id}">Receipt</button>
       </div></td></tr>`).join('')
-    : `<tr><td colspan="9" class="empty"><strong>No sales yet</strong>Sell a voucher from your stock and it shows up here.</td></tr>`;
+    : `<tr><td colspan="10" class="empty"><strong>No sales yet</strong>Sell a voucher from your stock and it shows up here.</td></tr>`;
 }
 function openSale(id){
   const c = S.customers.find(x => x.id === id); if (!c || !isAgentSale(c)) return;
@@ -2139,6 +2145,7 @@ function openSale(id){
   $('#slPrice').value = sold ? num(c.retail_price) : (localStorage.getItem('skybird_last_retail') || '');
   $('#slDate').value = sold ? String(c.agent_sold_at).slice(0,10) : todayISO();
   $('#slDate').disabled = sold;
+  $('#slPaid').value = sold ? (c.customer_paid ? '1' : '0') : '1';
   $('#slNotes').value = sold && c.notes !== 'Issued to agent' ? (c.notes || '') : '';
   $('#slHint').textContent = sold
     ? `Plan ends on ${fmtDate(c.expiry_date)}. The sale date cannot be changed.`
@@ -2150,7 +2157,8 @@ async function saveSale(){
   const body = {
     p_voucher_code: c.voucher_code, p_name: $('#slName').value.trim(), p_room: $('#slRoom').value.trim(),
     p_mobile: $('#slMobile').value.trim(), p_retail: num($('#slPrice').value),
-    p_date: $('#slDate').value || todayISO(), p_notes: $('#slNotes').value.trim()
+    p_date: $('#slDate').value || todayISO(), p_notes: $('#slNotes').value.trim(),
+    p_paid: $('#slPaid').value === '1'
   };
   if (!body.p_name || !body.p_room) return toast('Customer name and room are required.', 'error');
   if (!($('#slPrice').value !== '' && body.p_retail >= 0)) return toast('Enter the sale price.', 'error');
@@ -2163,6 +2171,22 @@ async function saveSale(){
     let m = err.message; try { m = JSON.parse(m).message || m; } catch(e){}
     toast('Could not save: ' + m, 'error');
   } finally { $('#saveSale').disabled = false; }
+}
+
+function custPaidTag(c){
+  return `<span class="tag ${c.customer_paid ? 't-paid' : 't-unpaid'}">${c.customer_paid ? 'Paid' : 'Not paid'}</span>`;
+}
+async function toggleCustomerPaid(id){
+  const c = S.customers.find(x => x.id === id); if (!c) return;
+  const val = !c.customer_paid;
+  try {
+    if (S.role === 'agent') await api('rpc/agent_set_customer_paid', { method:'POST', body: JSON.stringify({ p_voucher_code: c.voucher_code, p_paid: val }) });
+    else await update(T_CUST, `id=eq.${id}`, { customer_paid: val });
+    c.customer_paid = val; renderAll(); toast(val ? 'Marked as paid by customer.' : 'Marked as not paid.', 'ok');
+  } catch (err) {
+    let m = err.message; try { m = JSON.parse(m).message || m; } catch(e){}
+    toast('Could not update: ' + m, 'error');
+  }
 }
 
 /* ---------- start ---------- */
