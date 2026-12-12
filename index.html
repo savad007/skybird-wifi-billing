@@ -837,14 +837,18 @@ async function login(){
 }
 async function detectRole(){
   try { const r = await api('rpc/my_role', { method:'POST', body:'{}' }); return typeof r === 'string' ? r : 'admin'; }
-  catch (e) { return 'admin'; }   // before agents_login.sql is run, keep the old single-admin behaviour
+  catch (e) {
+    // only fall back to the old single-admin mode when the role function truly does not exist yet
+    if (/PGRST202|Could not find the function|\b404\b/i.test(String(e.message))) return 'admin';
+    console.error('Role check failed', e); return 'error';
+  }
 }
 async function startApp(){
   S.role = await detectRole();
-  if (S.role === 'none') {
+  if (S.role === 'none' || S.role === 'error') {
     await sb.auth.signOut(); session = null;
     $('#loginView').style.display = 'flex';
-    $('#loginMsg').textContent = 'This account is not linked to an admin or agent profile.';
+    $('#loginMsg').textContent = S.role === 'none' ? 'This account is not linked to an admin or agent profile.' : 'Could not check your access. Please try again.';
     return;
   }
   $('#loginView').style.display = 'none';
