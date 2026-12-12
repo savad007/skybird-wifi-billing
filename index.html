@@ -238,19 +238,21 @@ tr.is-expired td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
     <div class="brand"><img src="assets/skybird-logo.png" alt="Skybird" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'fallback',textContent:'Skybird'}))"></div>
     <div class="who" id="whoami"></div>
     <nav class="nav" id="nav">
-      <button data-view="dashboard" class="on">Dashboard</button>
-      <button data-view="customers">Customers <span class="count" id="cntCustomers">0</span></button>
-      <button data-view="expiring">Expiring <span class="count" id="cntExpiring">0</span></button>
-      <button data-view="expired">Expired <span class="count" id="cntExpired">0</span></button>
-      <button data-view="vouchers">Vouchers <span class="count" id="cntVouchers">0</span></button>
-      <button data-view="agents">Agents <span class="count" id="cntAgents">0</span></button>
-      <button data-view="expenses">Expenses <span class="count" id="cntExpenses">0</span></button>
-      <button data-view="reports">Reports</button>
+      <button data-role="admin" data-view="dashboard" class="on">Dashboard</button>
+      <button data-role="admin" data-view="customers">Customers <span class="count" id="cntCustomers">0</span></button>
+      <button data-role="admin" data-view="expiring">Expiring <span class="count" id="cntExpiring">0</span></button>
+      <button data-role="admin" data-view="expired">Expired <span class="count" id="cntExpired">0</span></button>
+      <button data-role="admin" data-view="vouchers">Vouchers <span class="count" id="cntVouchers">0</span></button>
+      <button data-role="admin" data-view="agents">Agents <span class="count" id="cntAgents">0</span></button>
+      <button data-role="admin" data-view="expenses">Expenses <span class="count" id="cntExpenses">0</span></button>
+      <button data-role="admin" data-view="reports">Reports</button>
+      <button data-role="agent" data-view="agentHome" style="display:none">My vouchers <span class="count" id="cntStock">0</span></button>
+      <button data-role="agent" id="navStmt" style="display:none">My statement</button>
       <button data-view="settings">Settings</button>
     </nav>
     <div class="side-actions">
-      <button class="btn primary" id="sideAddCustomer">Add customer</button>
-      <button class="btn warn" id="sideAddExpense">Add expense</button>
+      <button class="btn primary" data-role="admin" id="sideAddCustomer">Add customer</button>
+      <button class="btn warn" data-role="admin" id="sideAddExpense">Add expense</button>
       <button class="btn ghost" id="sideRefresh">Refresh data</button>
       <button class="btn ghost" id="sideLogout">Sign out</button>
     </div>
@@ -365,6 +367,32 @@ tr.is-expired td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
           </table>
         </div>
         <div class="foot"><span id="voucherFoot"></span></div>
+      </div>
+    </section>
+
+    <!-- AGENT HOME (agent login) -->
+    <section data-panel="agentHome" style="display:none">
+      <div class="card">
+        <h2>My account <span class="sub" id="ahName"></span></h2>
+        <div class="kpis" id="ahKpis"></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h2>Vouchers in my stock <span class="sub">ready to sell</span></h2>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Voucher</th><th>Plan</th><th>Validity</th><th>My cost</th><th>Received</th><th></th></tr></thead>
+            <tbody id="ahStock"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h2>Sold to customers</h2>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Customer</th><th>Room</th><th>Mobile</th><th>Voucher</th><th>Sold</th><th>Expires</th><th>Status</th><th>Sale price</th><th style="min-width:210px">Actions</th></tr></thead>
+            <tbody id="ahSold"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -600,6 +628,8 @@ tr.is-expired td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
       <div class="field"><label for="aLimit">Credit limit</label><input id="aLimit" type="number" step="0.01" min="0" value="0"><small>0 means no limit. You get a warning when a sale goes over it.</small></div>
       <div class="field"><label for="aOpen">Opening balance</label><input id="aOpen" type="number" step="0.01" value="0"><small>Amount the agent already owed before using this system.</small></div>
       <div class="field"><label for="aActive">Status</label><select id="aActive"><option value="1">Active</option><option value="0">Inactive</option></select></div>
+      <div class="field"><label for="aEmail">Login email</label><input id="aEmail" type="email" placeholder="agent@example.com"><small>Lets the agent sign in and see only their own vouchers.</small></div>
+      <div class="field"><label for="aPass">Login password</label><input id="aPass" type="password" placeholder="At least 8 characters"><small>Fill in to create the login now. Leave empty if the login already exists.</small></div>
     </div>
     <div class="field"><label for="aNotes">Notes</label><textarea id="aNotes" rows="2" placeholder="Optional"></textarea></div>
   </div>
@@ -642,6 +672,23 @@ tr.is-expired td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
   <footer><button class="btn ok" id="doIssue">Issue vouchers</button><button class="btn ghost" data-close>Close</button></footer>
 </div></div>
 
+<div class="modal" id="mSale"><div class="sheet">
+  <header><h3 id="mSaleTitle">Sell voucher</h3><button class="x" data-close>&times;</button></header>
+  <div class="body">
+    <div class="grid2">
+      <div class="field"><label for="slCode">Voucher</label><input id="slCode" readonly></div>
+      <div class="field"><label for="slDate">Sale date</label><input id="slDate" type="date"></div>
+      <div class="field"><label for="slName">Customer name</label><input id="slName" placeholder="Customer name"></div>
+      <div class="field"><label for="slRoom">Room</label><input id="slRoom" placeholder="e.g. 204"></div>
+      <div class="field"><label for="slMobile">Customer mobile</label><input id="slMobile" placeholder="05xxxxxxxx"></div>
+      <div class="field"><label for="slPrice">Sale price</label><input id="slPrice" type="number" step="0.01" min="0" placeholder="0.00"></div>
+    </div>
+    <div class="field"><label for="slNotes">Notes</label><textarea id="slNotes" rows="2" placeholder="Optional"></textarea></div>
+    <div class="hintline" id="slHint"></div>
+  </div>
+  <footer><button class="btn primary" id="saveSale">Save sale</button><button class="btn ghost" data-close>Cancel</button></footer>
+</div></div>
+
 <div class="modal" id="mConfirm"><div class="sheet" style="max-width:420px">
   <header><h3 id="confirmTitle">Are you sure?</h3></header>
   <div class="body"><p id="confirmText" style="font-size:14px;line-height:1.55"></p></div>
@@ -665,7 +712,7 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let session = null;
 
 const S = {
-  customers: [], vouchers: [], expenses: [], agents: [], agentPays: [], agentsReady: false, sold: 'all',
+  customers: [], vouchers: [], expenses: [], agents: [], agentPays: [], agentsReady: false, sold: 'all', role: 'admin',
   editAgent: null, editPay: null, stmtAgent: null, lastIssue: null,
   view: 'dashboard', q: '',
   month: 'all', year: 'all',
@@ -699,6 +746,7 @@ function daysLeft(c){
 }
 function statusOf(c){ const d = daysLeft(c); return d < 0 ? 'expired' : d <= Number(CFG.threshold) ? 'expiring' : 'active'; }
 function isPaid(c){ return Number(c.is_paid) === 1 || c.is_paid === true; }
+const inStock = c => isAgentSale(c) && !c.agent_sold_at;
 const isAgentSale = c => c.agent_id !== null && c.agent_id !== undefined && c.agent_id !== '';
 const agentById = id => S.agents.find(a => Number(a.id) === Number(id));
 function agentStats(id){
@@ -709,9 +757,14 @@ function agentStats(id){
   const paid = pays.reduce((t,p) => t + num(p.amount), 0);
   const opening = num(a.opening_balance), limit = num(a.credit_limit);
   const balance = opening + sold - paid;
+  const stockRows = sales.filter(c => !c.agent_sold_at), soldRows = sales.filter(c => c.agent_sold_at);
+  const retail = soldRows.reduce((t,c) => t + num(c.retail_price), 0);
+  const margin = soldRows.reduce((t,c) => t + num(c.retail_price) - num(c.price), 0);
   return { a, sales, pays, count: sales.length, sold, paid, opening, balance, limit,
+           stock: stockRows.length, soldOut: soldRows.length, stockRows, soldRows, retail, margin,
            available: limit > 0 ? limit - balance : null, over: limit > 0 && balance > limit };
 }
+const salePrice = c => (isAgentSale(c) && c.retail_price !== null && c.retail_price !== undefined && c.retail_price !== '') ? c.retail_price : c.price;
 function payTag(c){
   if (isAgentSale(c)) return `<span class="tag t-assigned" title="Settled through the agent account">Agent · ${esc(agentById(c.agent_id)?.name || '?')}</span>`;
   return `<span class="tag ${isPaid(c)?'t-paid':'t-unpaid'}">${isPaid(c)?'Paid':'Unpaid'}</span>`;
@@ -782,12 +835,25 @@ async function login(){
   if (error) { $('#loginMsg').textContent = error.message; return; }
   session = data.session; $('#loginMsg').textContent = ''; startApp();
 }
-function startApp(){
+async function detectRole(){
+  try { const r = await api('rpc/my_role', { method:'POST', body:'{}' }); return typeof r === 'string' ? r : 'admin'; }
+  catch (e) { return 'admin'; }   // before agents_login.sql is run, keep the old single-admin behaviour
+}
+async function startApp(){
+  S.role = await detectRole();
+  if (S.role === 'none') {
+    await sb.auth.signOut(); session = null;
+    $('#loginView').style.display = 'flex';
+    $('#loginMsg').textContent = 'This account is not linked to an admin or agent profile.';
+    return;
+  }
   $('#loginView').style.display = 'none';
   $('#appView').style.display = 'flex';
-  $('#whoami').textContent = session?.user?.email || '';
+  $('#whoami').textContent = (session?.user?.email || '') + (S.role === 'agent' ? ' · Agent' : '');
   buildStaticUI();
-  loadAll();
+  applyRole();
+  await loadAll();
+  if (S.role === 'agent') go('agentHome');
 }
 async function logout(){ await sb.auth.signOut(); location.reload(); }
 
@@ -823,7 +889,7 @@ function periodExpenses(){ return S.expenses.filter(x => inPeriod(x.expense_date
 
 function visibleCustomers(){
   let list = periodCustomers();
-  if (S.status !== 'all') list = list.filter(c => statusOf(c) === S.status);
+  if (S.status !== 'all') list = list.filter(c => !inStock(c) && statusOf(c) === S.status);
   if (S.pay !== 'all') list = list.filter(c => !isAgentSale(c) && isPaid(c) === (S.pay === 'paid'));
   if (S.plan !== 'all') list = list.filter(c => (c.plan_name || '—') === S.plan);
   if (S.sold === 'direct') list = list.filter(c => !isAgentSale(c));
@@ -888,9 +954,9 @@ function totals(){
     net: collected - spend,
     profit: activePaid - spend,
     count: cs.length,
-    active: direct.filter(c => statusOf(c) === 'active').length,
-    expiring: direct.filter(c => statusOf(c) === 'expiring').length,
-    expired: direct.filter(c => statusOf(c) === 'expired').length,
+    active: cs.filter(c => !inStock(c) && statusOf(c) === 'active').length,
+    expiring: cs.filter(c => !inStock(c) && statusOf(c) === 'expiring').length,
+    expired: cs.filter(c => !inStock(c) && statusOf(c) === 'expired').length,
     availVouchers: S.vouchers.filter(v => (v.status||'available') === 'available').length,
     agentSales, agentReceived, agentDue, agentCount: viaAgent.length
   };
@@ -898,7 +964,7 @@ function totals(){
 
 /* ---------- rendering ---------- */
 function renderAll(){
-  renderCounts(); renderDashboard(); renderCustomers(); renderVouchers(); renderExpenses(); renderReports(); renderAgentPanel();
+  renderCounts(); renderAgentHome(); renderDashboard(); renderCustomers(); renderVouchers(); renderExpenses(); renderReports(); renderAgentPanel();
   if ($('#mStatement').classList.contains('on')) renderStatement();
 }
 function renderCounts(){
@@ -961,13 +1027,13 @@ function renderDashboard(){
 
   // attention list: expiring soonest + unpaid
   const attention = periodCustomers()
-    .filter(c => !isAgentSale(c) && (statusOf(c) !== 'active' || !isPaid(c)))
+    .filter(c => !inStock(c) && (statusOf(c) !== 'active' || (!isAgentSale(c) && !isPaid(c))))
     .sort((a,b) => daysLeft(a) - daysLeft(b)).slice(0, 8);
   $('#attentionBody').innerHTML = attention.length ? attention.map(c => `
     <tr>
       <td class="name-cell">${esc(c.full_name)}</td>
       <td>${esc(c.room_no)}</td>
-      <td>${statusTag(c)} ${isPaid(c)?'':'<span class="tag t-unpaid">Unpaid</span>'}</td>
+      <td>${statusTag(c)} ${(isPaid(c) || isAgentSale(c))?'':'<span class="tag t-unpaid">Unpaid</span>'}</td>
       <td><button class="icon-btn" data-wa="${c.id}">Remind</button></td>
     </tr>`).join('')
     : `<tr><td colspan="4" class="empty"><strong>Nothing needs chasing</strong>Everyone is paid and inside their plan.</td></tr>`;
@@ -985,6 +1051,7 @@ function renderDashboard(){
 }
 function sameMonth(iso, m, y){ const d = parseDate(iso); return d && d.getMonth() === m && d.getFullYear() === y; }
 function statusTag(c){
+  if (inStock(c)) return `<span class="tag t-available">In agent stock</span>`;
   const s = statusOf(c), d = daysLeft(c);
   if (s === 'expired') return `<span class="tag t-expired">Expired ${Math.abs(d)}d ago</span>`;
   if (s === 'expiring') return `<span class="tag t-expiring">${d === 0 ? 'Ends today' : d + 'd left'}</span>`;
@@ -997,14 +1064,14 @@ function renderCustomers(){
     body.innerHTML = `<tr><td colspan="11" class="empty"><strong>No customers match</strong>Change the filters above, or add a customer.</td></tr>`;
   } else {
     body.innerHTML = list.map(c => {
-      const st = statusOf(c);
+      const st = inStock(c) ? 'active' : statusOf(c);
       return `<tr class="${st==='expiring'?'is-expiring':st==='expired'?'is-expired':''}">
         <td><input type="checkbox" data-pick="${c.id}" ${S.selected.has(c.id)?'checked':''}></td>
         <td class="name-cell">${esc(c.full_name)}${c.notes?` <span class="dim" title="${esc(c.notes)}">•</span>`:''}</td>
         <td>${esc(c.room_no)}</td>
         <td class="dim">${esc(c.mobile_number||'—')}</td>
         <td><span class="mono">${esc(c.voucher_code||'—')}</span></td>
-        <td>${money(c.price)}</td>
+        <td>${money(c.price)}${isAgentSale(c) && c.agent_sold_at && c.retail_price != null ? `<div class="dim" style="font-size:11.5px">sold ${money(c.retail_price)}</div>` : ''}</td>
         <td>${isAgentSale(c) ? payTag(c) : `<button class="icon-btn" data-pay="${c.id}">${payTag(c)}</button>`}</td>
         <td class="dim">${fmtDate(c.buy_date)}</td>
         <td class="dim">${fmtDate(c.expiry_date)}</td>
@@ -1135,7 +1202,7 @@ function renderReports(){
 }
 
 /* ---------- navigation ---------- */
-const VIEW_TITLES = { dashboard:'Dashboard', customers:'Customers', expiring:'Expiring soon', expired:'Expired', vouchers:'Vouchers', agents:'Agents', expenses:'Expenses', reports:'Reports', settings:'Settings' };
+const VIEW_TITLES = { agentHome:'My vouchers', dashboard:'Dashboard', customers:'Customers', expiring:'Expiring soon', expired:'Expired', vouchers:'Vouchers', agents:'Agents', expenses:'Expenses', reports:'Reports', settings:'Settings' };
 function go(view){
   S.view = view;
   const panel = ['expiring','expired'].includes(view) ? 'customers' : view;
@@ -1406,7 +1473,7 @@ function waLink(c){
     .replace(/{voucher}/g, c.voucher_code || '')
     .replace(/{expiry}/g, fmtDate(c.expiry_date))
     .replace(/{days}/g, String(daysLeft(c)))
-    .replace(/{price}/g, money(c.price));
+    .replace(/{price}/g, money(salePrice(c)));
   return `https://wa.me/${n}?text=${encodeURIComponent(msg)}`;
 }
 function openWhatsApp(id){
@@ -1433,9 +1500,9 @@ function printReceipt(id){
     <tr><td>Plan</td><td>${esc(c.plan_name || (c.validity_days + '-day plan'))}</td></tr>
     <tr><td>Valid from</td><td>${esc(fmtDate(c.buy_date))}</td></tr>
     <tr><td>Valid until</td><td>${esc(fmtDate(c.expiry_date))}</td></tr>
-    <tr><td>Payment</td><td>${isPaid(c) ? 'Paid' : 'Unpaid'}</td></tr>
+    <tr><td>Payment</td><td>${(isPaid(c) || isAgentSale(c)) ? 'Paid' : 'Unpaid'}</td></tr>
   </table>
-  <div class="tot"><span>Total</span><span>${esc(money(c.price))}</span></div>
+  <div class="tot"><span>Total</span><span>${esc(money(salePrice(c)))}</span></div>
   <p class="st">Thank you. Keep this receipt for your records.</p>
   <script>window.onload=()=>window.print()<\/script>`);
   w.document.close();
@@ -1583,6 +1650,7 @@ function buildStaticUI(){
     else if (b.dataset.vassign) openCustomer(null, b.dataset.vassign);
     else if (b.dataset.vdel) deleteVoucher(b.dataset.vdel);
     else if (b.dataset.vfree) freeVoucher(b.dataset.vfree);
+    else if (b.dataset.sell) openSale(Number(b.dataset.sell));
     else if (b.dataset.astmt) openStatement(Number(b.dataset.astmt));
     else if (b.dataset.apay) openAgentPay(Number(b.dataset.apay));
     else if (b.dataset.asell) openIssue(Number(b.dataset.asell));
@@ -1701,7 +1769,7 @@ function renderAgentPanel(){
   const totDue = stats.reduce((t,x) => t + x.balance, 0), totCount = stats.reduce((t,x) => t + x.count, 0);
   $('#agentKpis').innerHTML = [
     kpi('Agents', S.agents.length, `${S.agents.filter(a => a.active !== false).length} active`),
-    kpi('Vouchers sold', totCount, 'Through agents', 'info'),
+    kpi('Vouchers issued', totCount, `${stats.reduce((t,x) => t + x.stock, 0)} still in agent stock`, 'info'),
     kpi('Billed to agents', money(totSold), 'At agent rates'),
     kpi('Received', money(totPaid), 'Payments from agents', 'ok'),
     kpi('Still owed', money(totDue), 'Includes opening balances', 'warn')
@@ -1712,10 +1780,10 @@ function renderAgentPanel(){
       ? (st.over ? `${money(st.limit)} <span class="tag t-expired">Over limit</span>` : `${money(st.limit)} <span class="dim">(${money(st.available)} left)</span>`)
       : '<span class="dim">No limit</span>';
     return `<tr>
-      <td class="name-cell">${esc(a.name)}${a.active===false?' <span class="tag t-expired">Inactive</span>':''}</td>
+      <td class="name-cell">${esc(a.name)}${a.active===false?' <span class="tag t-expired">Inactive</span>':''}<div class="dim" style="font-size:11.5px">${a.login_email ? 'Login: ' + esc(a.login_email) : 'No login'}</div></td>
       <td class="dim">${esc(a.phone||'—')}</td>
       <td>${money(a.rate)}</td>
-      <td>${st.count}</td>
+      <td>${st.count}<div class="dim" style="font-size:11.5px">${st.stock} in stock · ${st.soldOut} sold</div></td>
       <td>${money(st.sold)}</td>
       <td>${money(st.paid)}</td>
       <td style="font-weight:800">${money(st.balance)}</td>
@@ -1742,6 +1810,7 @@ function openAgent(id = null){
   $('#aOpen').value = a ? num(a.opening_balance) : 0;
   $('#aActive').value = a && a.active === false ? '0' : '1';
   $('#aNotes').value = a?.notes || '';
+  $('#aEmail').value = a?.login_email || ''; $('#aPass').value = '';
   openModal('mAgent'); setTimeout(() => $('#aName').focus(), 60);
 }
 async function saveAgent(){
@@ -1753,6 +1822,18 @@ async function saveAgent(){
   };
   if (!body.name) return toast('Enter the agent name.', 'error');
   if (!(body.rate > 0)) return toast('The rate must be more than zero.', 'error');
+  const email = $('#aEmail').value.trim().toLowerCase(), pass = $('#aPass').value;
+  const prev = S.editAgent ? agentById(S.editAgent) : null;
+  if (email || prev?.login_email) body.login_email = email || null;
+  if (pass && !email) return toast('Enter the login email for this password.', 'error');
+  if (pass && pass.length < 8) return toast('Use at least 8 characters for the password.', 'error');
+  if (email && pass) {
+    const tmp = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession:false, autoRefreshToken:false, detectSessionInUrl:false, storageKey:'sb-agent-signup' } });
+    const { data, error } = await tmp.auth.signUp({ email, password: pass });
+    if (error) return toast('Could not create the login: ' + error.message, 'error');
+    if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0)
+      toast('That email already has a login, so it was linked. The password was not changed.', 'warn');
+  }
   try {
     if (S.editAgent) await update(T_AGENT, `id=eq.${S.editAgent}`, body); else await insert(T_AGENT, body);
     closeModal('mAgent'); toast(S.editAgent ? 'Agent updated.' : 'Agent added.', 'ok'); await loadAll();
@@ -1874,7 +1955,7 @@ function buildStatement(id, from, to, group){
   const st = agentStats(id);
   const entries = [
     ...st.sales.map(c => ({ date: String(c.buy_date).slice(0,10), kind:'sale', id:c.id, ref:c.voucher_code,
-      detail: `Voucher ${c.voucher_code}${c.plan_name ? ' · ' + c.plan_name : ''}`, debit: num(c.price), credit: 0 })),
+      detail: `Voucher ${c.voucher_code}${c.plan_name ? ' · ' + c.plan_name : ''}${c.agent_sold_at ? ' → ' + c.full_name + ' (room ' + c.room_no + ')' : ' · in stock'}`, debit: num(c.price), credit: 0 })),
     ...st.pays.map(p => ({ date: String(p.pay_date).slice(0,10), kind:'pay', id:p.id,
       detail: `Payment${p.method ? ' · ' + p.method : ''}${p.notes ? ' · ' + p.notes : ''}`, debit: 0, credit: num(p.amount) }))
   ].sort((x,y) => x.date.localeCompare(y.date) || (x.kind === y.kind ? x.id - y.id : x.kind === 'sale' ? -1 : 1));
@@ -1928,6 +2009,7 @@ function renderStatement(){
       <td>${e.kind === 'pay' ? `<div class="row-actions"><button class="icon-btn" data-pedit="${e.id}">Edit</button><button class="icon-btn danger" data-pdel="${e.id}">Delete</button></div>` : ''}</td>
     </tr>`).join('') : `<tr><td colspan="6" class="empty"><strong>No activity in this range</strong>Change the dates or sell vouchers to this agent.</td></tr>`) +
     `<tr><td></td><td style="font-weight:800">Totals</td><td style="text-align:right;font-weight:800">${money(b.debit)}</td><td style="text-align:right;font-weight:800">${money(b.credit)}</td><td style="text-align:right;font-weight:800">${money(b.closing)}</td><td></td></tr>`;
+  if (S.role === 'agent') { $$('#stBody .row-actions').forEach(x => x.remove()); $('#stPay').style.display = 'none'; $('#stWa').style.display = 'none'; }
 }
 function printStatement(){
   const a = agentById(S.stmtAgent); if (!a) return;
@@ -1990,6 +2072,93 @@ function wireAgents(){
   $('#stPay').onclick = () => openAgentPay(S.stmtAgent);
   $('#cAgent').onchange = () => onAgentChange(false);
   $('#fSold').onchange = e => { S.sold = e.target.value; renderCustomers(); };
+  $('#saveSale').onclick = saveSale;
+  $('#navStmt').onclick = () => { const a = S.agents[0]; if (a) openStatement(a.id); $('#side').classList.remove('open'); $('#scrim').classList.remove('on'); };
+}
+
+/* ---------- roles and the agent's own workspace ---------- */
+function applyRole(){
+  $$('[data-role]').forEach(el => { el.style.display = el.dataset.role === S.role ? '' : 'none'; });
+  if (S.role === 'agent') ['#fMonth','#fYear','#clearPeriod'].forEach(id => { $(id).style.display = 'none'; });
+}
+function renderAgentHome(){
+  if (S.role !== 'agent' || !$('#ahStock')) return;
+  const a = S.agents[0];
+  if (!a) {
+    $('#ahKpis').innerHTML = '';
+    $('#ahStock').innerHTML = $('#ahSold').innerHTML = `<tr><td colspan="9" class="empty"><strong>No agent profile found</strong>Ask the admin to check that your login email matches your agent profile.</td></tr>`;
+    return;
+  }
+  const st = agentStats(a.id), q = (S.q || '').toLowerCase();
+  $('#cntStock').textContent = st.stock;
+  $('#ahName').textContent = a.name;
+  $('#ahKpis').innerHTML = [
+    kpi('In my stock', st.stock, 'Ready to sell', 'info'),
+    kpi('Sold', st.soldOut, 'Vouchers sold to customers', 'ok'),
+    kpi('My sales', money(st.retail), 'Total sale price'),
+    kpi('My margin', `<span class="${st.margin>=0?'pos':'neg'}">${money(st.margin)}</span>`, 'Sale price minus my cost', 'violet'),
+    kpi('I owe', money(st.balance), st.limit > 0 ? (st.over ? 'Over my credit limit' : `${money(st.available)} credit left`) : 'Current balance', st.over ? 'bad' : 'warn'),
+    kpi('Paid so far', money(st.paid), 'Payments to admin', 'ok')
+  ].join('');
+  const stock = st.stockRows.filter(c => !q || `${c.voucher_code} ${c.plan_name||''}`.toLowerCase().includes(q))
+    .sort((x,y) => String(x.buy_date).localeCompare(String(y.buy_date)));
+  $('#ahStock').innerHTML = stock.length ? stock.map(c => `<tr>
+      <td><span class="mono">${esc(c.voucher_code)}</span></td>
+      <td>${esc(c.plan_name || '—')}</td><td>${esc(c.validity_days)} days</td>
+      <td>${money(c.price)}</td><td class="dim">${fmtDate(c.buy_date)}</td>
+      <td><button class="btn sm primary" data-sell="${c.id}">Sell</button></td></tr>`).join('')
+    : `<tr><td colspan="6" class="empty"><strong>No vouchers in stock</strong>Ask the admin to issue more vouchers.</td></tr>`;
+  const sold = st.soldRows.filter(c => !q || `${c.full_name} ${c.room_no} ${c.mobile_number||''} ${c.voucher_code}`.toLowerCase().includes(q))
+    .sort((x,y) => String(y.agent_sold_at).localeCompare(String(x.agent_sold_at)));
+  $('#ahSold').innerHTML = sold.length ? sold.map(c => `<tr>
+      <td class="name-cell">${esc(c.full_name)}${c.notes ? ` <span class="dim" title="${esc(c.notes)}">•</span>` : ''}</td>
+      <td>${esc(c.room_no)}</td><td class="dim">${esc(c.mobile_number || '—')}</td>
+      <td><span class="mono">${esc(c.voucher_code)}</span></td>
+      <td class="dim">${fmtDate(c.agent_sold_at)}</td><td class="dim">${fmtDate(c.expiry_date)}</td>
+      <td>${statusTag(c)}</td><td>${money(c.retail_price)}</td>
+      <td><div class="row-actions">
+        <button class="icon-btn" data-sell="${c.id}">Edit</button>
+        <button class="icon-btn" data-wa="${c.id}">WhatsApp</button>
+        <button class="icon-btn" data-receipt="${c.id}">Receipt</button>
+      </div></td></tr>`).join('')
+    : `<tr><td colspan="9" class="empty"><strong>No sales yet</strong>Sell a voucher from your stock and it shows up here.</td></tr>`;
+}
+function openSale(id){
+  const c = S.customers.find(x => x.id === id); if (!c || !isAgentSale(c)) return;
+  const sold = !!c.agent_sold_at;
+  S.saleId = id;
+  $('#mSaleTitle').textContent = sold ? 'Edit customer details' : 'Sell voucher';
+  $('#slCode').value = c.voucher_code;
+  $('#slName').value = sold ? c.full_name : '';
+  $('#slRoom').value = sold ? c.room_no : '';
+  $('#slMobile').value = sold && c.mobile_number !== '0' ? (c.mobile_number || '') : '';
+  $('#slPrice').value = sold ? num(c.retail_price) : (localStorage.getItem('skybird_last_retail') || '');
+  $('#slDate').value = sold ? String(c.agent_sold_at).slice(0,10) : todayISO();
+  $('#slDate').disabled = sold;
+  $('#slNotes').value = sold && c.notes !== 'Issued to agent' ? (c.notes || '') : '';
+  $('#slHint').textContent = sold
+    ? `Plan ends on ${fmtDate(c.expiry_date)}. The sale date cannot be changed.`
+    : `The ${c.validity_days}-day plan starts on the sale date.`;
+  openModal('mSale'); setTimeout(() => $('#slName').focus(), 60);
+}
+async function saveSale(){
+  const c = S.customers.find(x => x.id === S.saleId); if (!c) return;
+  const body = {
+    p_voucher_code: c.voucher_code, p_name: $('#slName').value.trim(), p_room: $('#slRoom').value.trim(),
+    p_mobile: $('#slMobile').value.trim(), p_retail: num($('#slPrice').value),
+    p_date: $('#slDate').value || todayISO(), p_notes: $('#slNotes').value.trim()
+  };
+  if (!body.p_name || !body.p_room) return toast('Customer name and room are required.', 'error');
+  if (!($('#slPrice').value !== '' && body.p_retail >= 0)) return toast('Enter the sale price.', 'error');
+  $('#saveSale').disabled = true;
+  try {
+    await api('rpc/agent_sell_voucher', { method:'POST', body: JSON.stringify(body) });
+    localStorage.setItem('skybird_last_retail', String(body.p_retail));
+    closeModal('mSale'); toast('Sale saved.', 'ok'); await loadAll();
+  } catch (err) {
+    let m = err.message; try { m = JSON.parse(m).message || m; } catch(e){}
+    toast('Could not save: ' + m, 'error');
+  } finally { $('#saveSale').disabled = false; }
 }
 
 /* ---------- start ---------- */
